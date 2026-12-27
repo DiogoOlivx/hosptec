@@ -59,6 +59,25 @@ impresso etc.). Quem abrir pode instalar no celular.
 - **iPhone (Safari):** abra o link → toque em **Compartilhar** →
   **“Adicionar à Tela de Início”**.
 
+## Unidades hospitalares
+
+O aplicativo guarda **um inventário separado para cada unidade
+hospitalar**, tudo no mesmo aparelho e sem misturar nada: equipamentos,
+setores, vínculos QR→TAG, ordens de serviço, marcações, achados fora do
+setor, progresso e relatórios são de cada unidade. A unidade em uso
+fica sempre visível no topo da tela; toque nela (ou em **Dados →
+Unidades hospitalares**) para trocar, criar uma nova unidade, renomear,
+arquivar uma unidade concluída (recuperável) ou excluir uma unidade —
+a exclusão pede a digitação do nome exato, para nunca apagar a unidade
+errada. Os relatórios Excel/PDF levam o nome da unidade no título e no
+nome do arquivo.
+
+Quem já usava o aplicativo não perde nada: na primeira abertura desta
+versão, o inventário existente vira automaticamente a primeira unidade
+("Unidade 1", renomeável), com base, marcações, achados, vínculos e OS
+preservados, e uma cópia de segurança do formato antigo fica guardada no
+aparelho.
+
 ## Como usar
 
 1. **Dados → Importar CSV/XLSX**: carregue sua base com as colunas
