@@ -1,5 +1,5 @@
 // Service worker — cache offline do app shell
-const CACHE = "inventec-v33";
+const CACHE = "inventec-v34";
 const ARQUIVOS = [
   "./",
   "./index.html",
