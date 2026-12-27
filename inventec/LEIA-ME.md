@@ -76,8 +76,13 @@ Quem já usava o aplicativo não perde nada: o inventário existente vira
 automaticamente a primeira unidade, com base, marcações, achados,
 etiquetas e OS preservados, e uma cópia de segurança do formato antigo
 fica guardada no aparelho. Não há nome padrão: quem ainda não definiu o
-nome da unidade cadastra na abertura, antes de seguir; quem já tem as
-unidades nomeadas continua como está, sem tela nova.
+nome da unidade pode fechar a tela de cadastro e explorar o aplicativo
+(inclusive com os dados de demonstração); o nome só é pedido quando
+importa de verdade — ao importar dados reais, salvar uma conferência
+ou exportar o relatório — e, ao cadastrar, a ação continua de onde
+parou. Enquanto não cadastra, um aviso discreto no topo abre o
+cadastro ao toque. Quem já tem as unidades nomeadas continua como
+está, sem tela nova.
 
 ## Como usar
 
@@ -85,8 +90,12 @@ unidades nomeadas continua como está, sem tela nova.
 aplicativo leva você para **Dados**, com a sequência guiada —
 importar equipamentos, etiquetas QR→TAG e OS pendentes (opcional),
 marcando o que já foi feito — até o botão **Começar a conferência**.
-O nome da unidade é obrigatório para começar. Quem já usa o aplicativo
-e já tem a unidade nomeada não vê o guia de novo.
+Se preferir conhecer primeiro, feche a tela de cadastro no **✕** (ou
+em **Agora não, só explorar**) e explore livremente, inclusive com os
+dados de demonstração: o nome da unidade só é pedido ao importar
+dados reais, salvar uma conferência ou exportar o relatório de
+verdade. Quem já usa o aplicativo e já tem a unidade nomeada não vê
+o guia de novo.
 
 **O fluxo de conferência é um só:** escolha o setor e aponte a
 câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio

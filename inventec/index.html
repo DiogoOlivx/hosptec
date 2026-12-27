@@ -43,6 +43,7 @@ label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:10p
 .os-ficha h3{margin:0 0 6px;font-size:14.5px;color:var(--os-texto)}.os-ficha ul{margin:0;padding-left:18px}.os-ficha li{margin:3px 0}
 .overlay{position:fixed;inset:0;background:rgba(10,35,42,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
 #ovSetorAchado{z-index:60} /* seletor abre por cima da ficha de Fora do Setor */
+#ovGuia{z-index:70} /* cadastro da unidade abre por cima, sem apagar o que estava fazendo */
 .overlay.aberto{display:flex}.folha{background:var(--cartao);color:var(--texto);width:100%;max-width:680px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
 @media(min-width:700px){.overlay{align-items:center}.folha{border-radius:18px}}
 .folha h2{margin:0 30px 4px 0;font-size:19px}.fechar{position:sticky;float:right;background:var(--suave);color:var(--destaque);border-radius:50%;width:36px;height:36px;padding:0}
@@ -138,7 +139,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <button type="button" class="unidade-barra" id="btnUnidade" aria-haspopup="dialog" title="Trocar ou gerenciar unidades">
  <span class="icone" aria-hidden="true">🏥</span>
  <span class="textos"><span class="rotulo">Unidade hospitalar</span><span class="nome" id="nomeUnidadeAtiva">Cadastrar unidade</span><span class="meta" id="metaUnidadeAtiva"></span></span>
- <span class="trocar">Trocar ▾</span>
+ <span class="trocar" id="acaoUnidadeAtiva">Trocar ▾</span>
 </button>
 <section class="card">
  <div class="linha" style="align-items:center"><div><div class="num" id="pct">0%</div><div class="pequeno" id="resumo">Nenhum equipamento carregado</div></div>
@@ -334,7 +335,7 @@ let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
     // Dados de antes desta marca: nome próprio (ou guia já nomeado) conta
     // como confirmado; só o "Unidade 1" da conversão automática pede nome.
     const nomeConfirmado=u.nomeConfirmado===true
-     ||(nome!==""&&nome!=="Unidade 1")||!!dados.guia.unidadeNomeada;
+     ||(nome!==""&&(nome!=="Unidade 1"||!!dados.guia.unidadeNomeada));
     if(u.nomeConfirmado===undefined)conversaoPendente=true; // grava a marca
     return {id:u.id||uid(),nome,nomeConfirmado,
      arquivada:!!u.arquivada,criadaEm:u.criadaEm||"",dados};
@@ -403,12 +404,20 @@ function progressoDados(dados){
 function renderUnidadeBarra(){
  const ativa=unidadeAtiva(); if(!ativa)return;
  const prog=progressoDados(ativa.dados);
- const nomeEl=$("#nomeUnidadeAtiva"); if(nomeEl)nomeEl.textContent=ativa.nome||"Cadastrar unidade";
+ const semNome=unidadePrecisaNome(ativa);
+ const nomeEl=$("#nomeUnidadeAtiva");
+ if(nomeEl)nomeEl.textContent=semNome?"Cadastre sua unidade para começar":ativa.nome;
+ const acaoEl=$("#acaoUnidadeAtiva"); if(acaoEl)acaoEl.textContent=semNome?"Cadastrar":"Trocar ▾";
  const metaEl=$("#metaUnidadeAtiva");
- if(metaEl)metaEl.textContent=prog.total
+ if(metaEl)metaEl.textContent=semNome
+  ?(ehDemonstracao()?"Demonstração · toque para cadastrar sua unidade"
+   :prog.total?"Inventário guardado · toque para cadastrar o nome da unidade"
+   :"Explore o aplicativo ou toque para cadastrar")
+  :prog.total
   ?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}%`
   :"Nenhum equipamento carregado nesta unidade";
- const dadosEl=$("#nomeUnidadeDados"); if(dadosEl)dadosEl.textContent=ativa.nome||"—";
+ const dadosEl=$("#nomeUnidadeDados");
+ if(dadosEl)dadosEl.textContent=semNome?"ainda não cadastrada — toque na barra no topo para cadastrar":ativa.nome;
  const infoEl=$("#infoUnidades");
  if(infoEl){
   const ativas=estadoUnidades.unidades.filter(u=>!u.arquivada).length;
@@ -430,7 +439,7 @@ function renderGuiaDados(){
  if(!guiaVisivel()){box.innerHTML="";return;}
  const nomeada=!!(unidadeAtiva()&&unidadeAtiva().nomeConfirmado);
  const passo=(feito,titulo,detalhe)=>`<li class="${feito?"feito":""}"><span class="guia-marca">${feito?"✓":"·"}</span><span><b>${titulo}</b><br><span class="pequeno">${detalhe}</span></span></li>`;
- box.innerHTML=`<div class="card"><h3 style="margin-top:0">Começar o inventário — ${esc(nomeUnidadeAtiva())}</h3>
+ box.innerHTML=`<div class="card"><h3 style="margin-top:0">Começar o inventário${nomeada?" — "+esc(nomeUnidadeAtiva()):""}</h3>
  <ol class="guia-passos">
  ${passo(nomeada,"Unidade cadastrada",nomeada?esc(nomeUnidadeAtiva()):"Cadastre o nome da unidade para começar.")}
  ${passo(S.equipamentos.length>0,"Importar os equipamentos",S.equipamentos.length?`${S.equipamentos.length} equipamento(s) carregado(s).`:"Passo 1, logo abaixo: CSV ou XLSX da sua base.")}
@@ -446,30 +455,52 @@ function renderGuiaDados(){
   document.querySelector('[data-aba="conf"]').click();};
  $("#btnGuiaOcultar").onclick=()=>{S.guia.oculto=true;salvar();render();};
 }
-let cadastroNomeObrigatorio=false;
 const unidadePrecisaNome=u=>!!u&&!u.nomeConfirmado;
-// Cadastro do nome da unidade: obrigatório e sem nome padrão. Vale para a
-// primeira entrada e para inventário antigo convertido sem nome definido
-// (inclusive o antigo "Unidade 1" automático). Não tem pular nem fechar:
-// só segue depois de nomear. Quem já tem nome próprio não vê esta tela.
-function abrirCadastroNomeUnidade(){
+// Demonstração é exploração: não exige nome. Vale a marca gravada ao
+// carregar a demonstração ou, em dados antigos, só equipamentos DEMO-.
+const ehDemonstracao=()=>!!(S.guia.demonstracao
+ ||(S.equipamentos.length&&S.equipamentos.every(e=>/^DEMO-/i.test(e.tag||""))));
+let aposCadastrarNome=null;
+// Nome só é exigido quando importa de verdade: importar dados reais,
+// salvar marcação real ou exportar relatório real. Explorar e a
+// demonstração não pedem nome. Ao cadastrar, a ação que pediu continua
+// de onde parou (arquivo, ficha e campos preservados).
+function exigirNomeUnidade(continuacao,motivo,opcoes){
+ opcoes=opcoes||{};
+ if(!unidadePrecisaNome(unidadeAtiva()))return true;
+ if(opcoes.demonstracao&&ehDemonstracao())return true;
+ abrirCadastroNomeUnidade({continuacao,motivo});
+ return false;
+}
+// Cadastro do nome da unidade, sem nome padrão — mas fechável: dá para
+// fechar no X e explorar o aplicativo antes de cadastrar. Quem já tem
+// nome próprio não vê esta tela.
+function abrirCadastroNomeUnidade(opcoes){
+ opcoes=opcoes||{};
  const ativa=unidadeAtiva();
  if(!unidadePrecisaNome(ativa))return false;
+ aposCadastrarNome=typeof opcoes.continuacao==="function"?opcoes.continuacao:null;
  const temInventario=!!(S.equipamentos.length||S.achados.length||S.ordens.length
-  ||Object.keys(S.qrMap).length);
- cadastroNomeObrigatorio=true;
+  ||Object.keys(S.qrMap).length)&&!ehDemonstracao();
  $("#folhaGuia").innerHTML=`
+ <button type="button" class="fechar" id="btnFecharCadastroUnidade" aria-label="Fechar e explorar o aplicativo" title="Fechar e explorar">✕</button>
  <h2>${temInventario?"🏥 Cadastre o nome da sua unidade":"👋 Bem-vindo ao InvenTec"}</h2>
- <p class="pequeno">${temInventario
-  ?"Seu inventário já está guardado neste aparelho, com equipamentos, marcações, etiquetas e OS. Só falta cadastrar o nome da unidade hospitalar a que ele pertence para continuar — nada do seu trabalho é alterado."
-  :"Primeiro, cadastre a unidade hospitalar que você vai inventariar. Depois o aplicativo te leva para importar os equipamentos, as etiquetas QR e, se quiser, as OS pendentes."}</p>
+ <p class="pequeno">${opcoes.motivo
+  ?`Para ${esc(opcoes.motivo)}, cadastre o nome da unidade hospitalar. Depois de salvar o nome, o aplicativo continua de onde você parou.`
+  :temInventario
+  ?"Seu inventário já está guardado neste aparelho, com equipamentos, marcações, etiquetas e OS. Cadastre o nome da unidade hospitalar a que ele pertence — nada do seu trabalho é alterado. Se preferir, feche e explore primeiro: o nome só é pedido ao importar, conferir ou exportar de verdade."
+  :"Cadastre a unidade hospitalar que você vai inventariar e o aplicativo te leva para importar os equipamentos, as etiquetas QR e, se quiser, as OS pendentes. Se preferir conhecer primeiro, feche esta tela e explore — inclusive com os dados de demonstração. O nome só é pedido ao importar, conferir ou exportar de verdade."}</p>
  <label for="guiaNomeUnidade">Nome da unidade hospitalar</label>
  <input id="guiaNomeUnidade" placeholder="Ex.: Hospital Central, Unidade Norte…" autocomplete="off"
   value="${esc(ativa.nome==="Unidade 1"?"":ativa.nome)}">
  <p class="pequeno" id="guiaNomeErro" role="alert" style="color:var(--vermelho,#b3261e)"></p>
- <div class="linha" style="margin-top:12px"><button type="button" id="btnGuiaContinuar">${temInventario?"Salvar nome e continuar":"Continuar para importar →"}</button></div>`;
+ <div class="linha" style="margin-top:12px"><button type="button" id="btnGuiaContinuar">${aposCadastrarNome||temInventario?"Salvar nome e continuar":"Continuar para importar →"}</button>
+ <button type="button" class="sec" id="btnGuiaExplorar">Agora não, só explorar</button></div>`;
  $("#ovGuia").classList.add("aberto");
  const campo=$("#guiaNomeUnidade"); if(campo)campo.focus();
+ const fecharCadastro=()=>{aposCadastrarNome=null;fechar("ovGuia");render();};
+ $("#btnFecharCadastroUnidade").onclick=fecharCadastro;
+ $("#btnGuiaExplorar").onclick=fecharCadastro;
  const continuar=()=>{
   const nome=campo.value.trim();
   if(!nome){
@@ -478,9 +509,10 @@ function abrirCadastroNomeUnidade(){
   }
   if(!renomearUnidade(estadoUnidades.unidadeAtivaId,nome))return;
   S.guia.iniciado=true; S.guia.unidadeNomeada=true;
-  cadastroNomeObrigatorio=false;
+  const continuacao=aposCadastrarNome; aposCadastrarNome=null;
   salvar(); fechar("ovGuia"); render();
-  if(!temInventario)document.querySelector('[data-aba="dados"]').click();
+  if(continuacao)continuacao();
+  else if(!temInventario)document.querySelector('[data-aba="dados"]').click();
  };
  $("#btnGuiaContinuar").onclick=continuar;
  campo.addEventListener("keydown",ev=>{if(ev.key==="Enter")continuar();});
@@ -559,12 +591,12 @@ function abrirUnidades(){
   const prog=progressoDados(u.dados);
   const ehAtiva=u.id===estadoUnidades.unidadeAtivaId;
   return `<div class="unidade-item${ehAtiva?" ativa":""}${u.arquivada?" arquivada":""}">
-   <h3>${esc(u.nome||"Unidade sem nome")}${ehAtiva?' <span class="selo ok">em uso</span>':""}${u.arquivada?' <span class="selo ambar">arquivada</span>':""}</h3>
+   <h3>${esc(u.nome||"Unidade ainda sem nome")}${ehAtiva?' <span class="selo ok">em uso</span>':""}${u.arquivada?' <span class="selo ambar">arquivada</span>':""}</h3>
    <div class="meta">${prog.total?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}% · ${prog.setores} setor(es)`:"Nenhum equipamento carregado"}</div>
    <div class="barra" style="height:7px;margin-top:8px"><div style="width:${prog.pct}%"></div></div>
    <div class="unidade-acoes">
     ${!ehAtiva&&!u.arquivada?`<button type="button" data-unidade-trocar="${u.id}">Usar esta unidade</button>`:""}
-    <button type="button" class="sec" data-unidade-renomear="${u.id}">Renomear</button>
+    <button type="button" class="sec" data-unidade-renomear="${u.id}">${u.nomeConfirmado?"Renomear":"Cadastrar nome"}</button>
     ${u.arquivada
       ?`<button type="button" class="sec" data-unidade-desarquivar="${u.id}">Desarquivar</button>`
       :`<button type="button" class="sec" data-unidade-arquivar="${u.id}">Arquivar</button>`}
@@ -754,7 +786,9 @@ function itensTratativa(){
   ||String(x.rotulo).localeCompare(String(y.rotulo),"pt-BR")
   ||String(x.tag).localeCompare(String(y.tag)));
 }
-function alternarTratativa(chave,tratado){
+function alternarTratativa(chave,tratado,autorizado){
+ if(!autorizado&&!exigirNomeUnidade(()=>alternarTratativa(chave,tratado,true),
+  "registrar a tratativa",{demonstracao:true}))return;
  const agora=new Date().toISOString();
  const reg=S.tratativas[chave]||(S.tratativas[chave]={historico:[]});
  if(!Array.isArray(reg.historico))reg.historico=[];
@@ -777,8 +811,10 @@ function filaOS(){
  });
 }
 const anotacaoOS=o=>S.osTratativas[norm(o.numero)]||{};
-function salvarAnotacaoOS(numero,nota,andamento){
+function salvarAnotacaoOS(numero,nota,andamento,autorizado){
  const chave=norm(numero); if(!chave)return;
+ if(!autorizado&&!exigirNomeUnidade(()=>{salvarAnotacaoOS(numero,nota,andamento,true);
+   renderTratativas();},"salvar a anotação da OS",{demonstracao:true}))return;
  const agora=new Date().toISOString();
  const reg=S.osTratativas[chave]||(S.osTratativas[chave]={historico:[]});
  if(!Array.isArray(reg.historico))reg.historico=[];
@@ -1394,12 +1430,14 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
  $("#fPend").onclick=()=>escolher("pendente");
  ligarSugestaoLocal("#folhaFicha");
  $("#fFunc").addEventListener("change",()=>{$("#fFunc").classList.remove("erro");$("#fFuncErro").classList.add("oculto");});
- const gravar=()=>{ // funcionamento obrigatório ao registrar encontrado/não encontrado
+ const gravar=(destino,autorizado)=>{ // funcionamento obrigatório ao registrar encontrado/não encontrado
   if(!escolha){$("#fEscolhaErro").classList.remove("oculto");
    $("#fEnc").scrollIntoView({block:"center"});return false;}
   if(escolha!=="pendente"&&!$("#fFunc").value){
    $("#fFunc").classList.add("erro");$("#fFuncErro").classList.remove("oculto");
    $("#fFunc").focus();$("#fFunc").scrollIntoView({block:"center"});return false;}
+  if(!autorizado&&!exigirNomeUnidade(()=>gravar(destino,true),
+   "salvar a conferência",{demonstracao:true}))return false;
   const antes=JSON.stringify([e.status,e.funcionamento,e.local,e.obs,PEND.map(([k])=>!!e[k])]);
   e.status=escolha;e.funcionamento=$("#fFunc").value;e.local=$("#fLocal").value.trim();e.obs=$("#fObs").value.trim();
   $$("#folhaFicha [data-pend]").forEach(c=>e[c.dataset.pend]=c.checked);
@@ -1409,12 +1447,12 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
     antes!==JSON.stringify([e.status,e.funcionamento,e.local,e.obs,PEND.map(([k])=>!!e[k])])))
    e.conferidoEm=new Date().toISOString();
   lembrarUltimoLocal($("#fSetor").value||setorOrigemDe(e),e.local);
-  salvar(); render(); return true;};
+  salvar(); render(); if(destino)destino(); return true;};
  aoFechar.ovFicha=null; // fechar pelo X / clique fora descarta, sem salvar nem bloquear
- $("#fSalvar").onclick=()=>{if(gravar()){fechar("ovFicha");
-   if(opcoes.digitando)prepararProximaDigitacao();}};
- $("#fProximo").onclick=()=>{if(!gravar())return;const prox=S.equipamentos.find(x=>x.id!==id&&statusEfetivo(x)==="pendente"&&(!$("#fSetor").value||(x.setor||"Sem setor")===$("#fSetor").value));
-  if(prox)abrirFicha(prox.id);else{fechar("ovFicha");alert("Nenhum pendente restante neste filtro. 🎉");}};
+ $("#fSalvar").onclick=()=>gravar(()=>{fechar("ovFicha");
+   if(opcoes.digitando)prepararProximaDigitacao();});
+ $("#fProximo").onclick=()=>gravar(()=>{const prox=S.equipamentos.find(x=>x.id!==id&&statusEfetivo(x)==="pendente"&&(!$("#fSetor").value||(x.setor||"Sem setor")===$("#fSetor").value));
+  if(prox)abrirFicha(prox.id);else{fechar("ovFicha");alert("Nenhum pendente restante neste filtro. 🎉");}});
 }
 const aoFechar={}; // id do overlay -> salvar edição pendente ao fechar pelo X / clique fora
 function fechar(id,salvarPendente){
@@ -1422,7 +1460,7 @@ function fechar(id,salvarPendente){
  if(salvarPendente&&pendente)pendente();
  $("#"+id).classList.remove("aberto"); if(id==="ovQR")pararCamera();}
 function ligarFechar(){$$("[data-fechar]").forEach(b=>b.onclick=()=>fechar(b.dataset.fechar,true));}
-$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target!==ov)return; if(ov.id==="ovGuia"&&cadastroNomeObrigatorio)return; fechar(ov.id,true);}));
+$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target!==ov)return; if(ov.id==="ovGuia")aposCadastrarNome=null; fechar(ov.id,true); if(ov.id==="ovGuia")render();}));
 // ---------- Achados ----------
 let achadoEditando=null;
 function sugerirVinculo(a){
@@ -1554,7 +1592,7 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
  });
  if(textoBusca&&!vinculoId)$("#aBusca").dispatchEvent(new Event("input",{bubbles:true}));
  $("#aFunc").addEventListener("change",()=>{$("#aFunc").classList.remove("erro");$("#aFuncErro").classList.add("oculto");});
- const gravarAchado=aoFecharPeloX=>{
+ const gravarAchado=(aoFecharPeloX,destino,autorizado)=>{
   const dados={nome:$("#aNome").value.trim(),tag:$("#aTag").value.trim(),serie:$("#aSerie").value.trim(),
    patrimonio:$("#aPat").value.trim(),setorAchado:$("#aSetor").value.trim(),obs:$("#aObs").value.trim(),vinculoId,
    permanencia,funcionamento:$("#aFunc").value,local:$("#aLocal").value.trim()};
@@ -1577,6 +1615,8 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
    if(aoFecharPeloX)return true;
    $("#aFunc").classList.add("erro");$("#aFuncErro").classList.remove("oculto");
    $("#aFunc").focus();$("#aFunc").scrollIntoView({block:"center"});return false;}
+  if(!autorizado&&!exigirNomeUnidade(()=>gravarAchado(false,destino,true),
+   "salvar a conferência",{demonstracao:true}))return false;
   const agora=new Date().toISOString();
   // Não encontrado / Pendente: não é achado aqui. Vale no cadastro de
   // origem e encerra qualquer registro de fora do setor deste equipamento.
@@ -1588,7 +1628,7 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
    S.achados=S.achados.filter(x=>x.id!==achadoEditando
     &&!(dados.vinculoId&&x.vinculoId===dados.vinculoId));
    lembrarUltimoLocal(dados.setorAchado||$("#fSetor").value,dados.local);
-   salvar(); render(); return true;
+   salvar(); render(); if(destino)destino(); return true;
   }
   const duplicado=S.achados.find(x=>x.id!==achadoEditando&&(
    (dados.vinculoId&&x.vinculoId===dados.vinculoId)
@@ -1611,12 +1651,15 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
   const v=dados.vinculoId&&S.equipamentos.find(e=>e.id===dados.vinculoId);
   if(v){v.funcionamento=dados.funcionamento;v.local=dados.local;v.conferidoEm=agora;}
   lembrarUltimoLocal(dados.setorAchado,dados.local);
-  salvar(); render(); return true;
+  salvar(); render(); if(destino)destino(); return true;
  };
- aoFechar.ovAchado=opcoes.soSalvarExplicito?null:()=>gravarAchado(true);
- $("#aSalvarVoltar").onclick=()=>{if(gravarAchado()){fechar("ovAchado");
-  if(opcoes.digitando)prepararProximaDigitacao();}};
- $("#aSalvarLer").onclick=()=>{if(gravarAchado()){fechar("ovAchado");$("#btnQR").click();}};
+ // Sem nome cadastrado (e fora da demonstração), fechar no X não grava
+ // sozinho: salvar é explícito e pede o nome, sem perder os campos.
+ aoFechar.ovAchado=(opcoes.soSalvarExplicito
+  ||(unidadePrecisaNome(unidadeAtiva())&&!ehDemonstracao()))?null:()=>gravarAchado(true);
+ $("#aSalvarVoltar").onclick=()=>gravarAchado(false,()=>{fechar("ovAchado");
+  if(opcoes.digitando)prepararProximaDigitacao();});
+ $("#aSalvarLer").onclick=()=>gravarAchado(false,()=>{fechar("ovAchado");$("#btnQR").click();});
  const ex=$("#aExcluir"); if(ex)ex.onclick=()=>{if(confirm("Excluir este registro?")){aoFechar.ovAchado=null;S.achados=S.achados.filter(x=>x.id!==achadoEditando);salvar();render();fechar("ovAchado");}};
 }
 // ---------- Seletor do setor onde foi encontrado ----------
@@ -1686,7 +1729,7 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{
  ["conf","achados","tratativas","dados"].forEach(a=>$("#aba-"+a).classList.toggle("oculto",a!==b.dataset.aba));});
 $("#fTratSetor").addEventListener("change",renderTratativas);
 $("#fTratEstado").addEventListener("change",renderTratativas);
-$("#btnUnidade").onclick=abrirUnidades;
+$("#btnUnidade").onclick=()=>{if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();else abrirUnidades();};
 $("#btnGerenciarUnidades").onclick=abrirUnidades;
 ["busca","fStatus"].forEach(i=>$("#"+i).addEventListener("input",renderLista));
 ligarLimparBusca("busca","limparBusca");
@@ -1791,7 +1834,9 @@ function resumoImportacao(equipamentos,inativosIgnorados){
  if(inativosIgnorados)r+=`\n${inativosIgnorados} equipamento(s) inativo(s) foram ignorados (fora do parque).`;
  return r;
 }
-async function importarBase(arq){
+async function importarBase(arq,autorizado){
+ if(!autorizado&&!exigirNomeUnidade(()=>importarBase(arq,true),
+  "importar os equipamentos"))return;
  try{
   let resultado;
   if(/\.xlsx?$/i.test(arq.name)){
@@ -1808,7 +1853,8 @@ async function importarBase(arq){
     :"Nenhum equipamento encontrado no arquivo.");
   const resumo=resumoImportacao(equipamentos,inativosIgnorados);
   if(S.equipamentos.length&&!confirm(`Importar esta base para “${nomeUnidadeAtiva()}”?\n${resumo}\n\nIsso substitui a base atual desta unidade e reinicia as marcações dela. As outras unidades não são tocadas.`))return;
-  S.equipamentos=equipamentos; S.achados=[]; S.tratativas={}; salvar(); render();
+  S.equipamentos=equipamentos; S.achados=[]; S.tratativas={};
+  delete S.guia.demonstracao; salvar(); render();
   alert(`✅ Base importada e separada em equipamento, modelo, fabricante e setor:\n${resumo}`);
   if(!guiaVisivel())document.querySelector('[data-aba="conf"]').click();
  }catch(e){alert("Erro na importação: "+e.message);}
@@ -1901,7 +1947,9 @@ function resumoOrdens(ordens,fechadasIgnoradas,duplicadas){
  if(duplicadas)r+=`\n${duplicadas} OS duplicada(s) foram ignoradas.`;
  return r;
 }
-async function importarOrdens(arq){
+async function importarOrdens(arq,autorizado){
+ if(!autorizado&&!exigirNomeUnidade(()=>importarOrdens(arq,true),
+  "importar as OS pendentes"))return;
  try{
   let resultado;
   if(/\.xlsx?$/i.test(arq.name)){
@@ -1932,14 +1980,17 @@ async function importarOrdens(arq){
  }catch(e){alert("Erro na importação de OS: "+e.message);}
 }
 $("#arqOS").addEventListener("change",ev=>{if(ev.target.files[0])importarOrdens(ev.target.files[0]);ev.target.value="";});
-$("#arqQR").addEventListener("change",async ev=>{
- const arq=ev.target.files[0]; ev.target.value=""; if(!arq)return;
+async function importarEtiquetasCSV(arq,autorizado){
+ if(!autorizado&&!exigirNomeUnidade(()=>importarEtiquetasCSV(arq,true),
+  "importar as etiquetas QR"))return;
  try{const linhas=parseCSV(await arq.text()); let n=0;
   linhas.forEach((l,i)=>{if(i===0&&norm(l[0])==="codigo")return;
    if(l[0]&&l[1]){S.qrMap[String(l[0]).trim()]=normalizarTag(l[1]);n++;}});
   salvar(); render(); alert(`✅ ${n} etiqueta(s) código→TAG importada(s).`);
  }catch(e){alert("Erro: "+e.message);}
-});
+}
+$("#arqQR").addEventListener("change",ev=>{
+ const arq=ev.target.files[0]; ev.target.value=""; if(arq)importarEtiquetasCSV(arq);});
 // ---------- Importação do PDF de etiquetas (código QR → TAG) ----------
 // O PDF exportado do sistema de gestão traz a TAG como texto e o QR Code como
 // desenho, etiqueta a etiqueta. Lemos o texto com posição, renderizamos a
@@ -2081,8 +2132,10 @@ async function extrairVinculosPDF(arq,aoProgresso){
  return {vinculos,paginas:totalPaginas,tagsLidas,semQR,conflitos};
 }
 let importandoPDF=false;
-async function importarPDFEtiquetas(arq){
+async function importarPDFEtiquetas(arq,autorizado){
  if(importandoPDF)return;
+ if(!autorizado&&!exigirNomeUnidade(()=>importarPDFEtiquetas(arq,true),
+  "importar as etiquetas QR"))return;
  importandoPDF=true;
  const info=$("#infoPDF");
  try{
@@ -2154,15 +2207,20 @@ $("#btnDemo").onclick=()=>{
   S.equipamentos.push({id:uid(),tag:"DEMO-"+String(n).padStart(3,"0"),nome:tipo+" (demonstração)",modelo:"X"+(100+n),fabricante:"Fabricante exemplo",setor,
    serie:"SN-DEMO-"+(1000+n),patrimonio:"PAT-DEMO-"+(5000+n),status:"pendente",funcionamento:"",local:"",obs:"",
    semTag:false,semPreventiva:false,semCalibracao:false,semTSE:false});}));
- S.achados=[]; S.ordens=[]; S.tratativas={}; S.osTratativas={}; S.guia={concluido:true};
+ S.achados=[]; S.ordens=[]; S.tratativas={}; S.osTratativas={}; S.guia={concluido:true,demonstracao:true};
  mapaOS=null; salvar(); render();
  document.querySelector('[data-aba="conf"]').click();
 };
 $("#btnLimpar").onclick=()=>{if(confirm(`Apagar base, marcações, registros de fora do setor, etiquetas QR e ordens de serviço da unidade “${nomeUnidadeAtiva()}”? As outras unidades não são tocadas.`)){
  S.equipamentos=[]; S.achados=[]; S.qrMap={}; S.ordens=[]; S.tratativas={};
- S.osTratativas={}; S.ultimoLocal={}; S.guia={iniciado:true,unidadeNomeada:true};
+ S.osTratativas={}; S.ultimoLocal={};
+ S.guia={iniciado:true,unidadeNomeada:!unidadePrecisaNome(unidadeAtiva())};
  mapaOS=null; salvar(); render();}};
 // ---------- Exportação ----------
+const nomeUnidadeRelatorio=()=>ehDemonstracao()
+ ?(unidadePrecisaNome(unidadeAtiva())?"Demonstração (sem unidade cadastrada)"
+  :nomeUnidadeAtiva()+" — dados de demonstração")
+ :nomeUnidadeAtiva();
 const slugArquivo=texto=>String(texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
  .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"unidade";
 function linhasRelatorio(){
@@ -2183,11 +2241,13 @@ function linhasRelatorio(){
    qtdOS:ordensDoEquipamento(e).length,
    obs:e.obs||(a?a.obs||"":"")};});
 }
-$("#btnExcel").onclick=()=>{
+$("#btnExcel").onclick=(ev,autorizado)=>{
  if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
+ if(!autorizado&&!exigirNomeUnidade(()=>$("#btnExcel").onclick(null,true),
+  "exportar o relatório",{demonstracao:true}))return;
  const cab=["TAG","Equipamento","Modelo","Fabricante","Setor de cadastro","Nº Série","Patrimônio","Status","Setor onde foi encontrado","Permanência","Funcionamento","Local exato","Sem tag","Sem preventiva","Sem calibração","Sem TSE","Tratativas","OS em aberto","Observações"];
  const cel=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- let csv=`HospTec - InvenTec — Relatório de inventário\nUnidade: ${nomeUnidadeAtiva()}\nGerado em: ${new Date().toLocaleString("pt-BR")}\n\n`
+ let csv=`HospTec - InvenTec — Relatório de inventário\nUnidade: ${nomeUnidadeRelatorio()}\nGerado em: ${new Date().toLocaleString("pt-BR")}\n\n`
   +cab.map(cel).join(";")+"\n"+linhasRelatorio().map(r=>
   [r.tag,r.nome,r.modelo,r.fabricante,r.setor,r.serie,r.patrimonio,r.status,r.setorAchado,r.permanencia,r.funcionamento,r.local,r.semTag,r.semPreventiva,r.semCalibracao,r.semTSE,r.tratativas,r.ordens,r.obs].map(cel).join(";")).join("\n");
  if(S.achados.length){
@@ -2228,10 +2288,12 @@ $("#btnExcel").onclick=()=>{
       idadeOS(o)===null?"sem data":idadeTexto(o),anot.andamento||"",anot.nota||""]
       .map(cel).join(";");}).join("\n");
  }
- entregarArquivo(`inventec-${slugArquivo(nomeUnidadeAtiva())}-inventario.csv`,"\uFEFF"+csv,"text/csv;charset=utf-8");
+ entregarArquivo(`inventec-${slugArquivo(nomeUnidadeRelatorio())}-inventario.csv`,"\uFEFF"+csv,"text/csv;charset=utf-8");
 };
-$("#btnPDF").onclick=()=>{
+$("#btnPDF").onclick=(ev,autorizado)=>{
  if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
+ if(!autorizado&&!exigirNomeUnidade(()=>$("#btnPDF").onclick(null,true),
+  "exportar o relatório",{demonstracao:true}))return;
  const rel=linhasRelatorio(), total=rel.length;
  const conf=rel.filter(r=>r.status!=="Pendente").length;
  const setores=[...new Set(rel.map(r=>r.setor||"Sem setor"))].sort();
@@ -2254,12 +2316,12 @@ $("#btnPDF").onclick=()=>{
  const equipPorTagPDF=new Map(S.equipamentos.map(e=>[norm(e.tag),e]));
  const w=window.open("","_blank");
  if(!w)return alert("Permita pop-ups para gerar o PDF.");
- w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>HospTec - InvenTec — ${esc(nomeUnidadeAtiva())} — Inventário Tecnológico</title>
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>HospTec - InvenTec — ${esc(nomeUnidadeRelatorio())} — Inventário Tecnológico</title>
  <style>body{font-family:system-ui,sans-serif;color:#17323a;margin:28px}h1{color:#0b5563;font-size:20px}h2{color:#0b5563;font-size:16px;margin-top:26px}
  table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #c9d8db;padding:5px;text-align:left}th{background:#e2eef0}
  footer{margin-top:30px;font-size:11px;color:#5c737a}</style></head><body>
  <h1>HospTec - InvenTec — Inventário Tecnológico de Equipamentos Médico-Hospitalares</h1>
- <p><strong>Unidade: ${esc(nomeUnidadeAtiva())}</strong></p>
+ <p><strong>Unidade: ${esc(nomeUnidadeRelatorio())}</strong></p>
  <p>Gerado em ${new Date().toLocaleString("pt-BR")} · ${conf} de ${total} conferidos (${total?Math.round(conf/total*100):0}%)</p>
  <h2>Progresso por setor</h2><table><tr><th>Setor</th><th>Conferidos</th><th>Total</th></tr>
  ${setores.map(st=>{const d=rel.filter(r=>(r.setor||"Sem setor")===st);
