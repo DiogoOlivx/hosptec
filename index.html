@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="metaTema" content="#0b5563">
 <script>try{var t=localStorage.getItem("inventmed-tema");if(t!=="claro"&&t!=="escuro")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"escuro":"claro";document.documentElement.dataset.tema=t;}catch(e){document.documentElement.dataset.tema="claro";}</script>
-<title>InventMed — Conferência de Inventário</title>
+<title>HospTec - InvenTec — Inventário Tecnológico</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -13,8 +13,12 @@
 :root{color-scheme:light;--petroleo:#0b5563;--petroleo2:#0e7c86;--destaque:#0b5563;--verde:#159947;--ambar:#b7791f;--vermelho:#c0392b;--azul:#1d6fb8;--fundo:#eef4f5;--cartao:#fff;--campo:#fff;--suave:#e2eef0;--trilha:#dce9ec;--texto:#17323a;--muted:#5c737a;--borda:#d5e2e5;--borda-item:#b9cdd1;--ok-fundo:#dff3e4;--ok-texto:#0d6e32;--mau-fundo:#fbe3e0;--mau-texto:#96281b;--ambar-fundo:#fdf0d2;--ambar-texto:#7a5600;--os-fundo:#e0ecfb;--os-texto:#174a7c;--aviso-fundo:#fdf6e0;--aviso-borda:#ecd9a0;--checks-fundo:#f4f8f9}
 html[data-tema="escuro"]{color-scheme:dark;--petroleo:#0f6b7a;--petroleo2:#25b8c7;--destaque:#6fd3e0;--verde:#2fbf71;--ambar:#f5b93f;--vermelho:#d9534a;--azul:#8ab8ff;--fundo:#07181d;--cartao:#0d242c;--campo:#0a1e26;--suave:#17333d;--trilha:#1a3944;--texto:#e8f3f5;--muted:#9db8bf;--borda:#1e3d47;--borda-item:#2a4a55;--ok-fundo:#123b2a;--ok-texto:#7ee2ae;--mau-fundo:#43221f;--mau-texto:#ffb4a8;--ambar-fundo:#3d2f10;--ambar-texto:#ffd479;--os-fundo:#17304a;--os-texto:#a9ccff;--aviso-fundo:#2e2a14;--aviso-borda:#6b5a1e;--checks-fundo:#102a33}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
-header{background:linear-gradient(90deg,rgba(7,52,61,.88) 0%,rgba(11,85,99,.55) 55%,rgba(11,85,99,.15) 100%),url('capa.jpg') center right/cover no-repeat,var(--petroleo);color:#fff;padding:26px 16px 22px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.18)}header h1{text-shadow:0 1px 6px rgba(0,0,0,.45)}header p{text-shadow:0 1px 4px rgba(0,0,0,.5)}
-header h1{margin:0;font-size:21px}header p{margin:3px 0 0;font-size:13px;opacity:.9}
+header{background:linear-gradient(90deg,rgba(3,35,43,.92) 0%,rgba(5,55,66,.72) 48%,rgba(5,55,66,.18) 100%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.10)),url('capa.jpg') center right/cover no-repeat,var(--petroleo);color:#fff;padding:30px 18px 26px;position:sticky;top:0;z-index:20;box-shadow:0 4px 18px rgba(3,35,43,.28);border-bottom:1px solid rgba(111,211,224,.35)}
+header .marca{font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:#9be7ef;text-shadow:0 1px 5px rgba(0,0,0,.55);margin:0 0 5px}
+header h1{margin:0;font-size:30px;line-height:1.05;letter-spacing:-.02em;font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+header h1 .hosp{font-weight:650;color:#d9f7fa}header h1 .traco{color:#6fd3e0;font-weight:500;margin:0 .08em}header h1 .tec{color:#6fd3e0}
+header p{margin:7px 0 0;font-size:13.5px;line-height:1.4;opacity:.94;text-shadow:0 1px 5px rgba(0,0,0,.6);max-width:560px}
+@media(max-width:520px){header{padding:26px 16px 23px}header h1{font-size:27px}header p{font-size:13px;max-width:78%}}
 main{max-width:860px;margin:0 auto;padding:14px 12px 90px}
 .card{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(20,60,70,.06)}
 .barra{height:12px;background:var(--trilha);border-radius:99px;overflow:hidden}.barra>div{height:100%;background:linear-gradient(90deg,var(--petroleo2),var(--verde));transition:width .3s}
@@ -65,9 +69,9 @@ footer:before{content:"";display:block;width:44px;height:2px;background:var(--pe
 .grupoAchados{margin:16px 2px 8px;font-size:15px;color:var(--destaque)}
 @media(max-width:520px){.checks{grid-template-columns:1fr}}
 html[data-tema="escuro"] button.verde{color:#052e1b}
-html[data-tema="escuro"] header{background:linear-gradient(90deg,rgba(3,20,25,.94) 0%,rgba(5,35,43,.72) 55%,rgba(5,35,43,.35) 100%),url('capa.jpg') center right/cover no-repeat,#07242c}
+html[data-tema="escuro"] header{background:linear-gradient(90deg,rgba(2,18,23,.96) 0%,rgba(3,35,43,.82) 50%,rgba(3,35,43,.34) 100%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.16)),url('capa.jpg') center right/cover no-repeat,#07242c}
 #btnTema{position:absolute;top:14px;right:14px;width:42px;height:42px;padding:0;border-radius:50%;background:rgba(4,32,39,.55);color:#fff;font-size:19px;box-shadow:0 1px 6px rgba(0,0,0,.35)}
-header h1,header p{padding-right:52px}
+header .marca,header h1,header p{padding-right:52px}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .campo-setor{background:var(--campo);color:var(--texto);border:1px solid var(--borda);font-weight:500;justify-content:space-between;min-width:0;text-align:left}
 .campo-setor .rotulo-setor{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -106,7 +110,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </style>
 </head>
 <body>
-<header><button id="btnTema" aria-label="Alternar modo noturno" title="Modo noturno">🌙</button><h1>📋 InventMed</h1><p>Conferência de inventário de equipamentos médico-hospitalares · funciona offline</p></header>
+<header><button id="btnTema" aria-label="Alternar modo noturno" title="Modo noturno">🌙</button><div class="marca">Inventário Tecnológico</div><h1><span class="hosp">HospTec</span><span class="traco"> - </span>Inven<span class="tec">Tec</span></h1><p>Conferência inteligente de equipamentos médico-hospitalares · funciona offline</p></header>
 <main>
 <div id="instalar" class="card oculto"><b>Instale o aplicativo</b><p class="pequeno">Tenha o app na tela inicial, como um aplicativo comum.</p><button id="btnInstalar">📲 Instalar aplicativo</button></div>
 <div id="iosDica" class="card oculto"><b>No iPhone:</b> toque em <b>Compartilhar</b> e depois em <b>“Adicionar à Tela de Início”</b> para instalar.</div>
@@ -190,7 +194,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
   <button class="vermelho" id="btnLimpar">🗑️ Limpar tudo e recomeçar</button>
  </div>
 </section>
-<footer><div class="rotulo">Ideia e desenvolvimento</div><div class="nome">Diogo Oliveira dos Santos</div><div class="cargo">Engenheiro Mecatrônico</div></footer>
+<footer><div class="rotulo">HospTec - InvenTec</div><div class="rotulo">Ideia e desenvolvimento</div><div class="nome">Diogo Oliveira dos Santos</div><div class="cargo">Engenheiro Mecatrônico</div></footer>
 </main>
 
 <div class="overlay" id="ovSetor"><div class="folha">
@@ -1534,7 +1538,7 @@ $("#btnExcel").onclick=()=>{
  if(semVinc.length){csv+="\n\nEquipamentos encontrados de outros setores (sem vínculo)\n"+cab.map(cel).join(";")+"\n"+
   semVinc.map(a=>[a.tag,a.nome,"","","",a.serie,a.patrimonio,"Sem vínculo com o cadastro",a.setorAchado,"","",
    a.semTag?"Sim":"Não",a.semPreventiva?"Sim":"Não",a.semCalibracao?"Sim":"Não",a.semTSE?"Sim":"Não","",a.obs].map(cel).join(";")).join("\n");}
- entregarArquivo("inventmed-inventario.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+ entregarArquivo("inventec-inventario.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
 };
 $("#btnPDF").onclick=()=>{
  if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
@@ -1557,11 +1561,11 @@ $("#btnPDF").onclick=()=>{
   linhas.map(r=>`<tr><td>${esc(r.tag)}</td><td>${esc(r.nome)}</td><td>${esc(r.origem)}</td><td>${esc(r.setorAchado)}</td><td>${esc(r.situacao)}</td><td>${r.semTag}</td><td>${r.semPreventiva}</td><td>${r.semCalibracao}</td><td>${r.semTSE}</td></tr>`).join("")}</table>`;
  const w=window.open("","_blank");
  if(!w)return alert("Permita pop-ups para gerar o PDF.");
- w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>InventMed — Conferência de Inventário</title>
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>HospTec - InvenTec — Inventário Tecnológico</title>
  <style>body{font-family:system-ui,sans-serif;color:#17323a;margin:28px}h1{color:#0b5563;font-size:20px}h2{color:#0b5563;font-size:16px;margin-top:26px}
  table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #c9d8db;padding:5px;text-align:left}th{background:#e2eef0}
  footer{margin-top:30px;font-size:11px;color:#5c737a}</style></head><body>
- <h1>InventMed — Conferência de Inventário de Equipamentos Médico-Hospitalares</h1>
+ <h1>HospTec - InvenTec — Inventário Tecnológico de Equipamentos Médico-Hospitalares</h1>
  <p>Gerado em ${new Date().toLocaleString("pt-BR")} · ${conf} de ${total} conferidos (${total?Math.round(conf/total*100):0}%)</p>
  <h2>Progresso por setor</h2><table><tr><th>Setor</th><th>Conferidos</th><th>Total</th></tr>
  ${setores.map(st=>{const d=rel.filter(r=>(r.setor||"Sem setor")===st);
