@@ -1,0 +1,4 @@
+Nº da OS;TAG;Tipo;Data de abertura;Situação;Prioridade;Setor
+1001;TAG-001;Corretiva;01/12/2026;Pendente;Urgente;UTI Adulto
+1002;TAG-002;Preventiva;10/12/2026;Aberta;Pouco urgente;UTI Adulto
+1003;TAG-003;Calibração;15/12/2026;Pendente;Urgente;Centro Cirúrgico

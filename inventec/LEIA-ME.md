@@ -1,0 +1,174 @@
+# HospTec - InvenTec — Inventário Tecnológico (PWA)
+
+Aplicativo instalável (PWA) **HospTec - InvenTec** para inventário tecnológico de equipamentos
+médico-hospitalares em campo, pelo celular, com leitura de QR Code,
+registro de pendências por exceção, achados de outros setores e relatórios
+em Excel (CSV) e PDF. Funciona **offline** depois da primeira abertura.
+
+> Ideia e desenvolvimento: **Diogo Oliveira — Engenharia Clínica**
+
+Esta é a versão genérica: **não contém dados de nenhuma instituição**.
+Cada usuário importa a própria base de equipamentos. Os dados ficam
+salvos apenas no aparelho de quem usa (localStorage) — nada é enviado
+para servidor nenhum.
+
+## Arquivos
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | O aplicativo completo |
+| `manifest.webmanifest` | Manifesto de instalação (nome, ícone, tela cheia) |
+| `sw.js` | Service worker (funcionamento offline) |
+| `icon-192.png` / `icon-512.png` | Ícones do aplicativo |
+| `modelo-importacao.csv` | Planilha modelo para preencher e importar |
+
+## Como hospedar de graça (escolha um)
+
+A câmera (QR Code) e a instalação exigem **HTTPS** — todas as opções
+abaixo já fornecem HTTPS gratuito.
+
+### GitHub Pages
+1. Crie uma conta em github.com e um repositório público (ex.: `InvenTec`).
+2. Envie todos os arquivos desta pasta para o repositório
+   (*Add file → Upload files*).
+3. Em *Settings → Pages*, escolha a branch `main` e a pasta `/ (root)`.
+4. Em 1–2 minutos o app estará em
+   `https://SEU-USUARIO.github.io/InvenTec/`.
+
+### Netlify
+1. Acesse app.netlify.com e faça login.
+2. Arraste esta pasta (descompactada) para a área
+   *“Drag and drop your site output folder here”*.
+3. Pronto: o Netlify gera um endereço HTTPS na hora.
+   (Em *Site settings* dá para trocar o nome do endereço.)
+
+### Vercel
+1. Acesse vercel.com, faça login e clique em *Add New → Project*.
+2. Importe o repositório do GitHub com estes arquivos
+   (ou use a CLI: `npm i -g vercel` e rode `vercel` nesta pasta).
+3. O deploy gera um endereço HTTPS automaticamente.
+
+Depois de hospedar, compartilhe o link (WhatsApp, LinkedIn, QR Code
+impresso etc.). Quem abrir pode instalar no celular.
+
+## Como instalar no celular
+
+- **Android (Chrome):** abra o link → toque em **“Instalar aplicativo”**
+  (botão dentro do app) ou no menu ⋮ → *Instalar aplicativo / Adicionar
+  à tela inicial*.
+- **iPhone (Safari):** abra o link → toque em **Compartilhar** →
+  **“Adicionar à Tela de Início”**.
+
+## Como usar
+
+1. **Dados → Importar CSV/XLSX**: carregue sua base com as colunas
+   `TAG; Equipamento; Modelo; Fabricante; Setor; Nº Série; Patrimônio`
+   (baixe o modelo no próprio app; o formato antigo, sem Modelo e
+   Fabricante, continua aceito). Também é aceita a exportação do
+   sistema de gestão com a coluna combinada **Equipamento/Setor**
+   (ex.: `CARDIOVERSOR CARDIOMAX 8 (FABRICANTE) ENFERMARIA - UNIDADE 13`,
+   com o setor na mesma linha ou na segunda linha da célula): o
+   aplicativo separa sozinho equipamento, modelo (quando inequívoco),
+   fabricante (entre parênteses) e setor, normaliza a TAG com espaços
+   ao redor dos hífens e ignora os equipamentos marcados como
+   inativos. Ao importar, ele mostra um resumo — equipamentos,
+   setores reconhecidos, quantos sem setor/fabricante e inativos
+   ignorados — para conferência antes de começar. Sem base à mão?
+   Toque em **Dados de demonstração** para conhecer o app com 24
+   equipamentos fictícios em 4 setores.
+2. **Conferência**: filtre por setor, busque ou toque em
+   **📷 Ler QR Code**. Na ficha, marque **Encontrado / Não encontrado**,
+   o funcionamento, o local exato e — só o que faltar —
+   **Sem tag, Sem preventiva, Sem calibração, Sem TSE**
+   (desmarcado = em dia).
+3. **Achado de outro setor (automático na leitura)**: conferindo um
+   setor (filtro de setor selecionado), ao ler o QR Code — ou digitar
+   o código/TAG — de um equipamento cadastrado em **outro** setor, o
+   app registra o achado sozinho, avisa
+   *“Equipamento de outro setor — cadastrado em [origem], encontrado
+   em [setor atual].”* e abre a ficha de pendências
+   dele. Na tela do setor aparece a lista
+   **“Equipamentos de outro setor encontrados aqui: X”** (TAG,
+   equipamento e setor de origem, tocável para editar). Reler o mesmo
+   equipamento não duplica; se ele for lido depois em outro setor, o
+   local onde foi encontrado é atualizado. O achado **não** soma ao
+   total/progresso do setor onde foi encontrado: no setor de origem
+   ele aparece com o selo **“Encontrado em [setor onde foi
+   encontrado]”**, fora dos pendentes/não encontrados e contando como
+   conferido — ou seja, não é dado como perdido. Achados também podem
+   ser registrados manualmente em **Achados**, inclusive sem vínculo:
+   a lista é agrupada por setor onde foi encontrado (dá para alternar
+   para setor de origem), com subtotal por setor. Na ficha do achado,
+   **Salvar e ler próximo** salva e abre o leitor de QR Code, e
+   **Salvar e voltar à lista** salva e volta; fechar a ficha pelo
+   **✕** também salva a edição pendente. No campo **Setor onde foi
+   encontrado**, toque para escolher qualquer setor da base (com
+   busca) — por exemplo, registrar um equipamento que você sabe estar
+   em manutenção em outro setor, sem trocar o setor selecionado na
+   conferência — ou digite um outro local não cadastrado. O campo é
+   obrigatório para salvar. Ao pesquisar no campo **Buscar** da
+   Conferência, a busca vale para **todo o cadastro**, sem sair do
+   setor selecionado: os equipamentos do próprio setor vêm primeiro,
+   na lista normal, e abaixo aparece a seção **“De outros setores”**
+   com os equipamentos de outros setores encontrados pela busca
+   (TAG, nome, série, patrimônio ou nº da OS) — toque num deles para
+   abrir o cadastro de fora do setor já vinculado e preenchido.
+   TAG exata de outro setor continua aparecendo no cartão logo
+   abaixo da busca, e TAG que não consta no cadastro oferece
+   registro sem vínculo com o texto preenchido. O registro manual também pode ser aberto pelo
+   botão **Registrar equipamento de outro setor** da aba **Fora do
+   Setor**, que aproveita o texto da busca se houver. No celular, o campo **TAG** dessa ficha ocupa a
+   linha inteira, para a TAG completa caber visível sem o começo sumir
+   ao digitar; Nº série e Patrimônio dividem a linha de baixo.
+4. **QR Code com código interno**: se o QR da etiqueta não guarda a TAG,
+   importe em **Dados → Importar PDF de etiquetas** o PDF de etiquetas
+   exportado do sistema de gestão. O aplicativo lê página a página
+   (mostrando o progresso), decodifica o QR Code de cada etiqueta e
+   relaciona o código à TAG impressa automaticamente; antes de salvar,
+   ele mostra um resumo — quantos vínculos encontrou e quantos casam
+   com a base importada — e pede confirmação. Se o PDF não for
+   reconhecido, nada é importado. Como alternativa, continua valendo
+   importar um CSV de 2 colunas `Código;TAG`. A leitura em campo
+   resolve o código para a TAG atual. Também dá para digitar o código.
+5. **Ordens de serviço em aberto (opcional)**: em **Dados → Importar
+   OS em aberto**, carregue a planilha exportada do sistema de gestão
+   (CSV ou XLSX) com número da OS, TAG, tipo, data de abertura,
+   situação, prioridade e setor — os nomes das colunas podem variar.
+   Cada OS é relacionada ao equipamento pela TAG e aparece no cartão
+   e na ficha (com a idade calculada da abertura); a busca também
+   encontra pelo número da OS. Antes de salvar, o app mostra o
+   resumo — OS importadas, quantas casaram com a base e quantas
+   ficaram sem equipamento correspondente. OS fechadas/concluídas
+   são ignoradas. Reimportar substitui só a lista de OS, sem tocar
+   na base nem nas marcações. É só informação para o conferente:
+   OS em aberto **não** marca equipamento como encontrado.
+6. **Relatório**: em **Dados → Exportar**, gere o **Excel (CSV)** ou o
+   **PDF** (janela de impressão — escolha “Salvar como PDF”), com
+   resumo, progresso por setor, pendências, equipamentos com OS em
+   aberto, os achados agrupados por setor onde foram encontrados e
+   a seção “Encontrados em outro setor” agrupada por setor de origem.
+
+Tudo é salvo automaticamente a cada toque, no próprio aparelho, e
+sobrevive a fechar o aplicativo. Para zerar, use
+**Dados → Limpar tudo e recomeçar**.
+
+## Limitações honestas
+
+- **Câmera exige HTTPS** (ou `localhost`). Abrindo o `index.html`
+  direto do arquivo, o app funciona, mas sem câmera e sem instalação.
+- **Importar XLSX, ler QR pela câmera e importar o PDF de etiquetas**
+  usam bibliotecas via CDN (SheetJS, jsQR e PDF.js) na primeira
+  abertura online; depois ficam em cache do navegador. O núcleo
+  (lista, marcações, exportação CSV) funciona offline mesmo se o CDN
+  falhar — para XLSX sem internet, salve a planilha como CSV.
+- **PDF de etiquetas**: o reconhecimento espera o formato comum dos
+  sistemas de gestão — TAG como texto e QR Code na mesma etiqueta, em
+  grade. Um PDF grande (dezenas de páginas) leva alguns minutos no
+  celular; o progresso é mostrado página a página. Se o formato for
+  muito diferente e nada for reconhecido, o aplicativo avisa e não
+  importa nada — nesse caso, use o CSV `Código;TAG`.
+- **Os dados são locais por aparelho**: não há sincronização entre
+  celulares nem backup automático. Exporte o relatório ao fim de cada
+  setor/dia como cópia de segurança.
+- O PDF é gerado pela janela de impressão do navegador; o visual pode
+  variar um pouco entre Android e iPhone.
