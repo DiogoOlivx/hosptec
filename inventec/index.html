@@ -107,6 +107,17 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .campo-busca input{padding:11px 42px 11px 10px}
 .campo-busca input[type="search"]::-webkit-search-cancel-button{display:none}
 .limpar-busca{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border-radius:50%;background:var(--suave);color:var(--destaque);font-size:15px;line-height:1}
+.unidade-barra{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--petroleo);color:#fff;border-radius:14px;padding:13px 14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,60,70,.14)}
+.unidade-barra .icone{font-size:22px;flex:0 0 auto}.unidade-barra .textos{flex:1;min-width:0}
+.unidade-barra .rotulo{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.82}
+.unidade-barra .nome{display:block;font-size:18px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.unidade-barra .meta{display:block;color:#d9f7fa;font-size:12.5px;margin-top:2px}
+.unidade-barra .trocar{flex:0 0 auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:7px 10px;font-size:13px;font-weight:700}
+.unidade-item{border:1px solid var(--borda);border-left:6px solid var(--borda-item);border-radius:12px;padding:12px;margin:10px 0;background:var(--cartao)}
+.unidade-item.ativa{border-left-color:var(--verde)}.unidade-item.arquivada{opacity:.72}
+.unidade-item h3{margin:0 0 3px;font-size:16px;overflow-wrap:anywhere}
+.unidade-acoes{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.unidade-acoes button{flex:1;min-width:118px;padding:9px 10px;font-size:13.5px}
+.unidade-form{border:1px solid var(--borda);border-radius:12px;padding:12px;margin:12px 0;background:var(--checks-fundo)}
 </style>
 </head>
 <body>
@@ -115,6 +126,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <div id="instalar" class="card oculto"><b>Instale o aplicativo</b><p class="pequeno">Tenha o app na tela inicial, como um aplicativo comum.</p><button id="btnInstalar">📲 Instalar aplicativo</button></div>
 <div id="iosDica" class="card oculto"><b>No iPhone:</b> toque em <b>Compartilhar</b> e depois em <b>“Adicionar à Tela de Início”</b> para instalar.</div>
 
+<button type="button" class="unidade-barra" id="btnUnidade" aria-haspopup="dialog" title="Trocar ou gerenciar unidades">
+ <span class="icone" aria-hidden="true">🏥</span>
+ <span class="textos"><span class="rotulo">Unidade hospitalar</span><span class="nome" id="nomeUnidadeAtiva">Unidade 1</span><span class="meta" id="metaUnidadeAtiva"></span></span>
+ <span class="trocar">Trocar ▾</span>
+</button>
 <section class="card">
  <div class="linha" style="align-items:center"><div><div class="num" id="pct">0%</div><div class="pequeno" id="resumo">Nenhum equipamento carregado</div></div>
  <button class="fixo verde" id="btnQR">📷 Ler QR Code</button></div>
@@ -165,6 +181,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </section>
 
 <section id="aba-dados" class="oculto">
+ <div class="card"><h3 style="margin-top:0">Unidades hospitalares</h3>
+  <p class="pequeno">Cada unidade tem inventário próprio e isolado: equipamentos, vínculos QR, ordens de serviço, marcações e relatórios não se misturam. Você está trabalhando em <b id="nomeUnidadeDados">Unidade 1</b>.</p>
+  <p class="pequeno" id="infoUnidades" aria-live="polite"></p>
+  <button id="btnGerenciarUnidades">🏥 Criar, trocar ou gerenciar unidades</button>
+ </div>
  <div class="card"><h3 style="margin-top:0">1 · Carregar equipamentos</h3>
   <p class="pequeno">Importe CSV ou XLSX com as colunas <b>TAG, Equipamento, Setor, Nº Série, Patrimônio</b> — ou a exportação do sistema com a coluna combinada <b>Equipamento/Setor</b>, que o aplicativo separa sozinho em equipamento, modelo, fabricante e setor. Importar substitui a base atual (as marcações são reiniciadas).</p>
   <p class="pequeno" id="infoBase" aria-live="polite"></p>
@@ -190,13 +211,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
   <div class="linha"><button id="btnExcel">⬇️ Excel (CSV)</button><button class="sec" id="btnPDF">🖨️ PDF / Imprimir</button></div>
  </div>
  <div class="card"><h3 style="margin-top:0">Recomeçar</h3>
-  <p class="pequeno">Apaga base, marcações, registros de fora do setor, vínculos e ordens de serviço salvos neste aparelho.</p>
-  <button class="vermelho" id="btnLimpar">🗑️ Limpar tudo e recomeçar</button>
+  <p class="pequeno">Apaga base, marcações, registros de fora do setor, vínculos e ordens de serviço <b>somente da unidade ativa</b>. As outras unidades não são tocadas.</p>
+  <button class="vermelho" id="btnLimpar">🗑️ Limpar esta unidade e recomeçar</button>
  </div>
 </section>
 <footer><div class="rotulo">HospTec - InvenTec</div><div class="rotulo">Ideia e desenvolvimento</div><div class="nome">Diogo Oliveira dos Santos</div><div class="cargo">Engenheiro Mecatrônico</div></footer>
 </main>
 
+<div class="overlay" id="ovUnidades"><div class="folha" id="folhaUnidades"></div></div>
 <div class="overlay" id="ovSetor"><div class="folha">
  <button class="fechar" data-fechar="ovSetor">✕</button><h2>Setor</h2>
  <div class="campo-busca" style="margin-top:10px"><input id="buscaSetor" type="search" placeholder="🔍 Buscar setor..."><button type="button" class="limpar-busca oculto" id="limparBuscaSetor" aria-label="Apagar busca de setor" title="Apagar busca">✕</button></div>
@@ -234,16 +256,82 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const CHAVE="conferencia-inventario-pwa-v1";
-let S={equipamentos:[],achados:[],qrMap:{},ordens:[]};
-try{const salvo=localStorage.getItem(CHAVE); if(salvo) S=Object.assign(S,JSON.parse(salvo));}catch(e){}
-if(!Array.isArray(S.equipamentos))S.equipamentos=[];
-if(!Array.isArray(S.achados))S.achados=[];
-if(!S.qrMap||typeof S.qrMap!=="object")S.qrMap={};
-if(!Array.isArray(S.ordens))S.ordens=[]; // dados antigos sem OS: lista vazia, sem perder nada
-const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(S));}catch(e){alert("Não foi possível salvar neste aparelho: "+e.message);}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// ---------- Unidades hospitalares (inventários isolados) ----------
+// Formato atual (versão 2), na MESMA chave de sempre:
+// {versao:2, unidadeAtivaId, unidades:[{id,nome,arquivada,criadaEm,dados}]}
+// em que dados = {equipamentos,achados,qrMap,ordens} daquela unidade.
+// S continua sendo a referência aos dados da unidade ativa, então toda a
+// lógica de conferência trabalha só nela. Migração do formato antigo:
+// o inventário existente vira a primeira unidade ("Unidade 1", renomeável)
+// sem apagar nada; antes de converter, o conteúdo antigo é copiado para
+// uma chave de backup datada, que nunca é removida pelo aplicativo.
+function dadosVazios(){return {equipamentos:[],achados:[],qrMap:{},ordens:[]};}
+function normalizarDados(d){
+ const dados=Object.assign(dadosVazios(),d&&typeof d==="object"?d:{});
+ if(!Array.isArray(dados.equipamentos))dados.equipamentos=[];
+ if(!Array.isArray(dados.achados))dados.achados=[];
+ if(!dados.qrMap||typeof dados.qrMap!=="object"||Array.isArray(dados.qrMap))dados.qrMap={};
+ if(!Array.isArray(dados.ordens))dados.ordens=[]; // dados antigos sem OS: lista vazia, sem perder nada
+ return dados;
+}
+function novaUnidade(nome,dados){
+ return {id:uid(),nome:String(nome||"Unidade 1").trim()||"Unidade 1",arquivada:false,
+  criadaEm:new Date().toISOString(),dados:normalizarDados(dados)};
+}
+let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
+(function carregarUnidades(){
+ let bruto=null;
+ try{bruto=localStorage.getItem(CHAVE);}catch(e){}
+ let salvo=null;
+ if(bruto){try{salvo=JSON.parse(bruto);}catch(e){salvo=null;}}
+ if(salvo&&salvo.versao===2&&Array.isArray(salvo.unidades)&&salvo.unidades.length){
+  estadoUnidades={versao:2,unidadeAtivaId:salvo.unidadeAtivaId||"",
+   unidades:salvo.unidades.map(u=>({id:u.id||uid(),
+    nome:String(u.nome||"Unidade 1").trim()||"Unidade 1",
+    arquivada:!!u.arquivada,criadaEm:u.criadaEm||"",dados:normalizarDados(u.dados)}))};
+ }else if(bruto&&salvo&&typeof salvo==="object"){
+  // Formato antigo (um inventário só): backup datado e conversão.
+  try{
+   const agora=new Date(),pad=n=>String(n).padStart(2,"0");
+   const chaveBackup=CHAVE+"-backup-"+agora.getFullYear()+pad(agora.getMonth()+1)+pad(agora.getDate())
+    +"-"+pad(agora.getHours())+pad(agora.getMinutes())+pad(agora.getSeconds());
+   if(localStorage.getItem(chaveBackup)===null)localStorage.setItem(chaveBackup,bruto);
+  }catch(e){/* backup é proteção extra; a conversão em si não apaga dados */}
+  conversaoPendente=true;
+  const unidade=novaUnidade("Unidade 1",salvo);
+  estadoUnidades={versao:2,unidadeAtivaId:unidade.id,unidades:[unidade]};
+ }else{
+  if(bruto){ // conteúdo ilegível/inválido: guarda cópia antes de qualquer sobrescrita
+   try{
+    const agora=new Date(),pad=n=>String(n).padStart(2,"0");
+    const chaveBackup=CHAVE+"-backup-"+agora.getFullYear()+pad(agora.getMonth()+1)+pad(agora.getDate())
+     +"-"+pad(agora.getHours())+pad(agora.getMinutes())+pad(agora.getSeconds());
+    if(localStorage.getItem(chaveBackup)===null)localStorage.setItem(chaveBackup,bruto);
+   }catch(e){}
+  }
+  primeiraAbertura=true; conversaoPendente=true;
+  const unidade=novaUnidade("Unidade 1",dadosVazios());
+  estadoUnidades={versao:2,unidadeAtivaId:unidade.id,unidades:[unidade]};
+ }
+ // Garante uma unidade ativa utilizável (não arquivada).
+ let ativa=estadoUnidades.unidades.find(u=>u.id===estadoUnidades.unidadeAtivaId&&!u.arquivada)
+  ||estadoUnidades.unidades.find(u=>!u.arquivada);
+ if(!ativa){
+  ativa=estadoUnidades.unidades[0]; ativa.arquivada=false;
+ }
+ estadoUnidades.unidadeAtivaId=ativa.id;
+})();
+let S=estadoUnidades.unidades.find(u=>u.id===estadoUnidades.unidadeAtivaId).dados;
+const unidadeAtiva=()=>estadoUnidades.unidades.find(u=>u.id===estadoUnidades.unidadeAtivaId);
+const nomeUnidadeAtiva=()=>unidadeAtiva()?unidadeAtiva().nome:"Unidade 1";
+const salvar=()=>{try{
+  const ativa=unidadeAtiva(); if(ativa)ativa.dados=S;
+  localStorage.setItem(CHAVE,JSON.stringify(estadoUnidades));
+ }catch(e){alert("Não foi possível salvar neste aparelho: "+e.message);}};
+if(conversaoPendente)salvar(); // grava já o formato novo (backup do antigo já feito)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const PEND=[["semTag","Sem tag"],["semPreventiva","Sem preventiva"],["semCalibracao","Sem calibração"],["semTSE","Sem TSE"]];
 const temPend=e=>PEND.some(([k])=>e[k]);
 const vinculados=()=>new Set(S.achados.filter(a=>a.vinculoId).map(a=>a.vinculoId));
@@ -252,6 +340,179 @@ function statusEfetivo(e){ if(vinculados().has(e.id)) return "existe"; return e.
 const ROTULO={pendente:"Pendente",encontrado:"Encontrado",nao:"Não encontrado",existe:"Encontrado em outro setor"};
 const rotuloAchado=setor=>setor?`Encontrado em ${setor}`:"Encontrado em outro setor";
 const nomeCompleto=e=>[e.nome,e.modelo].filter(Boolean).join(" ");
+
+// Progresso de uma unidade qualquer (sem trocar a ativa): conferido é
+// encontrado, não encontrado ou localizado em outro setor (achado vinculado).
+function progressoDados(dados){
+ const d=normalizarDados(dados);
+ const vinc=new Set(d.achados.filter(a=>a.vinculoId).map(a=>a.vinculoId));
+ const total=d.equipamentos.length;
+ const conferidos=d.equipamentos.filter(e=>vinc.has(e.id)||(e.status&&e.status!=="pendente")).length;
+ return {total,conferidos,pct:total?Math.round(conferidos/total*100):0,
+  setores:new Set(d.equipamentos.map(e=>e.setor).filter(Boolean)).size};
+}
+function renderUnidadeBarra(){
+ const ativa=unidadeAtiva(); if(!ativa)return;
+ const prog=progressoDados(ativa.dados);
+ const nomeEl=$("#nomeUnidadeAtiva"); if(nomeEl)nomeEl.textContent=ativa.nome;
+ const metaEl=$("#metaUnidadeAtiva");
+ if(metaEl)metaEl.textContent=prog.total
+  ?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}%`
+  :"Nenhum equipamento carregado nesta unidade";
+ const dadosEl=$("#nomeUnidadeDados"); if(dadosEl)dadosEl.textContent=ativa.nome;
+ const infoEl=$("#infoUnidades");
+ if(infoEl){
+  const ativas=estadoUnidades.unidades.filter(u=>!u.arquivada).length;
+  const arquivadas=estadoUnidades.unidades.length-ativas;
+  infoEl.textContent=`${ativas} unidade(s) ativa(s)${arquivadas?` · ${arquivadas} arquivada(s)`:""} neste aparelho.`;
+ }
+ document.title=`HospTec - InvenTec — ${ativa.nome}`;
+}
+function nomeUnidadeDuplicado(nome,ignorarId){
+ return estadoUnidades.unidades.some(u=>u.id!==ignorarId&&norm(u.nome)===norm(nome));
+}
+function trocarUnidade(id){
+ const destino=estadoUnidades.unidades.find(u=>u.id===id&&!u.arquivada);
+ if(!destino)return false;
+ estadoUnidades.unidadeAtivaId=destino.id;
+ S=destino.dados; mapaOS=null;
+ // Filtros e busca são da unidade anterior: começam limpos na nova.
+ const busca=$("#busca"); if(busca)busca.value="";
+ const limpar=$("#limparBusca"); if(limpar)limpar.classList.add("oculto");
+ const fSetor=$("#fSetor"); if(fSetor)fSetor.value="";
+ const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
+ prefixoAutomatico=null;
+ salvar(); render();
+ return true;
+}
+function criarUnidade(nome){
+ const limpo=String(nome||"").trim();
+ if(!limpo){alert("Dê um nome para a nova unidade.");return null;}
+ if(nomeUnidadeDuplicado(limpo)){alert(`Já existe uma unidade chamada “${limpo}”. Use outro nome para não confundir os inventários.`);return null;}
+ const unidade=novaUnidade(limpo,dadosVazios());
+ estadoUnidades.unidades.push(unidade);
+ trocarUnidade(unidade.id);
+ return unidade;
+}
+function renomearUnidade(id,nome){
+ const unidade=estadoUnidades.unidades.find(u=>u.id===id);
+ const limpo=String(nome||"").trim();
+ if(!unidade||!limpo)return false;
+ if(nomeUnidadeDuplicado(limpo,id)){alert(`Já existe uma unidade chamada “${limpo}”.`);return false;}
+ unidade.nome=limpo; salvar(); render(); return true;
+}
+function arquivarUnidade(id,arquivar){
+ const unidade=estadoUnidades.unidades.find(u=>u.id===id);
+ if(!unidade)return false;
+ if(arquivar&&estadoUnidades.unidades.filter(u=>!u.arquivada).length<=1){
+  alert("Esta é a única unidade ativa. Crie outra unidade antes de arquivar esta.");return false;}
+ unidade.arquivada=!!arquivar;
+ if(arquivar&&estadoUnidades.unidadeAtivaId===id){
+  const proxima=estadoUnidades.unidades.find(u=>!u.arquivada);
+  if(proxima)return trocarUnidade(proxima.id);
+ }
+ salvar(); render(); return true;
+}
+function excluirUnidade(id,nomeDigitado){
+ const unidade=estadoUnidades.unidades.find(u=>u.id===id);
+ if(!unidade)return false;
+ if(String(nomeDigitado||"").trim()!==unidade.nome){
+  alert("O nome digitado não confere. Nada foi excluído.");return false;}
+ const eraAtiva=estadoUnidades.unidadeAtivaId===id;
+ estadoUnidades.unidades=estadoUnidades.unidades.filter(u=>u.id!==id);
+ if(!estadoUnidades.unidades.length){
+  const nova=novaUnidade("Unidade 1",dadosVazios());
+  estadoUnidades.unidades.push(nova);
+ }
+ if(eraAtiva){
+  const proxima=estadoUnidades.unidades.find(u=>!u.arquivada)||estadoUnidades.unidades[0];
+  proxima.arquivada=false;
+  return trocarUnidade(proxima.id);
+ }
+ salvar(); render(); return true;
+}
+function abrirUnidades(){
+ const ativa=unidadeAtiva();
+ const itemUnidade=u=>{
+  const prog=progressoDados(u.dados);
+  const ehAtiva=u.id===estadoUnidades.unidadeAtivaId;
+  return `<div class="unidade-item${ehAtiva?" ativa":""}${u.arquivada?" arquivada":""}">
+   <h3>${esc(u.nome)}${ehAtiva?' <span class="selo ok">em uso</span>':""}${u.arquivada?' <span class="selo ambar">arquivada</span>':""}</h3>
+   <div class="meta">${prog.total?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}% · ${prog.setores} setor(es)`:"Nenhum equipamento carregado"}</div>
+   <div class="barra" style="height:7px;margin-top:8px"><div style="width:${prog.pct}%"></div></div>
+   <div class="unidade-acoes">
+    ${!ehAtiva&&!u.arquivada?`<button type="button" data-unidade-trocar="${u.id}">Usar esta unidade</button>`:""}
+    <button type="button" class="sec" data-unidade-renomear="${u.id}">Renomear</button>
+    ${u.arquivada
+      ?`<button type="button" class="sec" data-unidade-desarquivar="${u.id}">Desarquivar</button>`
+      :`<button type="button" class="sec" data-unidade-arquivar="${u.id}">Arquivar</button>`}
+    <button type="button" class="vermelho" data-unidade-excluir="${u.id}">Excluir…</button>
+   </div>
+   <div class="unidade-form oculto" id="formUnidade-${u.id}"></div>
+  </div>`;
+ };
+ const ativas=estadoUnidades.unidades.filter(u=>!u.arquivada);
+ const arquivadas=estadoUnidades.unidades.filter(u=>u.arquivada);
+ $("#folhaUnidades").innerHTML=`<button class="fechar" data-fechar="ovUnidades">✕</button>
+  <h2>Unidades hospitalares</h2>
+  <p class="pequeno">Cada unidade tem um inventário próprio e isolado. Você está em <b>${esc(ativa?ativa.nome:"")}</b>. Toque em “Usar esta unidade” para trocar — o trabalho de cada uma fica guardado separadamente neste aparelho.</p>
+  ${ativas.map(itemUnidade).join("")}
+  ${arquivadas.length?`<h3 class="grupoAchados">Arquivadas</h3>${arquivadas.map(itemUnidade).join("")}`:""}
+  <div class="unidade-form">
+   <b>➕ Nova unidade</b>
+   <label for="novaUnidadeNome">Nome da unidade</label>
+   <input id="novaUnidadeNome" placeholder="Ex.: Hospital Central, Unidade Norte…" autocomplete="off">
+   <div class="linha" style="margin-top:10px"><button type="button" id="btnCriarUnidade">Criar e começar nela</button></div>
+   <p class="pequeno">A nova unidade começa vazia: importe a base dela em Dados. Nada das outras unidades é alterado.</p>
+  </div>`;
+ $("#ovUnidades").classList.add("aberto"); ligarFechar();
+ const mostrarForm=(id,html)=>{
+  estadoUnidades.unidades.forEach(u=>{const f=$("#formUnidade-"+u.id);if(f){f.classList.add("oculto");f.innerHTML="";}});
+  const form=$("#formUnidade-"+id); if(!form)return;
+  form.innerHTML=html; form.classList.remove("oculto");
+  const campo=form.querySelector("input"); if(campo)campo.focus();
+ };
+ $$("#folhaUnidades [data-unidade-trocar]").forEach(b=>b.onclick=()=>{
+  if(trocarUnidade(b.dataset.unidadeTrocar))fechar("ovUnidades");});
+ $$("#folhaUnidades [data-unidade-renomear]").forEach(b=>b.onclick=()=>{
+  const u=estadoUnidades.unidades.find(x=>x.id===b.dataset.unidadeRenomear); if(!u)return;
+  mostrarForm(u.id,`<label>Novo nome da unidade</label>
+   <input id="renomearUnidadeNome" value="${esc(u.nome)}" autocomplete="off">
+   <div class="linha" style="margin-top:10px"><button type="button" id="btnSalvarNomeUnidade">Salvar nome</button>
+   <button type="button" class="sec" id="btnCancelarNomeUnidade">Cancelar</button></div>`);
+  $("#btnSalvarNomeUnidade").onclick=()=>{
+   if(renomearUnidade(u.id,$("#renomearUnidadeNome").value))abrirUnidades();};
+  $("#btnCancelarNomeUnidade").onclick=()=>abrirUnidades();
+ });
+ $$("#folhaUnidades [data-unidade-arquivar]").forEach(b=>b.onclick=()=>{
+  const u=estadoUnidades.unidades.find(x=>x.id===b.dataset.unidadeArquivar); if(!u)return;
+  if(confirm(`Arquivar “${u.nome}”? Ela sai da lista principal, mas o inventário fica guardado e pode ser desarquivado depois.`))
+   if(arquivarUnidade(u.id,true))abrirUnidades();});
+ $$("#folhaUnidades [data-unidade-desarquivar]").forEach(b=>b.onclick=()=>{
+  if(arquivarUnidade(b.dataset.unidadeDesarquivar,false))abrirUnidades();});
+ $$("#folhaUnidades [data-unidade-excluir]").forEach(b=>b.onclick=()=>{
+  const u=estadoUnidades.unidades.find(x=>x.id===b.dataset.unidadeExcluir); if(!u)return;
+  const prog=progressoDados(u.dados);
+  mostrarForm(u.id,`<b>Excluir “${esc(u.nome)}” para sempre?</b>
+   <p class="pequeno">Serão apagados ${prog.total} equipamento(s), marcações, achados, vínculos QR e OS <b>desta unidade</b>. As outras unidades não são tocadas. Esta ação não tem desfazer.</p>
+   <label>Para confirmar, digite o nome exato da unidade</label>
+   <input id="excluirUnidadeNome" placeholder="${esc(u.nome)}" autocomplete="off">
+   <div class="linha" style="margin-top:10px"><button type="button" class="vermelho" id="btnConfirmarExcluirUnidade">Excluir esta unidade</button>
+   <button type="button" class="sec" id="btnCancelarExcluirUnidade">Cancelar</button></div>`);
+  $("#btnConfirmarExcluirUnidade").onclick=()=>{
+   if(excluirUnidade(u.id,$("#excluirUnidadeNome").value))abrirUnidades();};
+  $("#btnCancelarExcluirUnidade").onclick=()=>abrirUnidades();
+ });
+ $("#btnCriarUnidade").onclick=()=>{
+  const unidade=criarUnidade($("#novaUnidadeNome").value);
+  if(unidade){fechar("ovUnidades");
+   document.querySelector('[data-aba="dados"]').click();
+   alert(`Unidade “${unidade.nome}” criada. Importe a base dela aqui em Dados para começar.`);}
+ };
+ $("#novaUnidadeNome").addEventListener("keydown",ev=>{
+  if(ev.key==="Enter")$("#btnCriarUnidade").click();});
+}
+
 // ---------- Ordens de serviço em aberto ----------
 // Importadas pelo usuário em Dados e relacionadas ao equipamento pela TAG.
 // É só informação para o conferente: OS em aberto NÃO marca equipamento
@@ -500,6 +761,7 @@ function render(){
   $("#barraSetor").style.width=pctSetor+"%";
   boxSetor.classList.remove("oculto");
  }else boxSetor.classList.add("oculto");
+ renderUnidadeBarra();
  renderLista(); renderAchados();
 }
 const correspondeBusca=(e,q)=>[e.tag,e.nome,e.modelo,e.fabricante,e.serie,e.patrimonio]
@@ -1036,6 +1298,8 @@ function ligarLimparBusca(idCampo,idBotao){
 $$(".tabs button").forEach(b=>b.onclick=()=>{
  $$(".tabs button").forEach(x=>x.classList.toggle("ativo",x===b));
  ["conf","achados","dados"].forEach(a=>$("#aba-"+a).classList.toggle("oculto",a!==b.dataset.aba));});
+$("#btnUnidade").onclick=abrirUnidades;
+$("#btnGerenciarUnidades").onclick=abrirUnidades;
 ["busca","fStatus"].forEach(i=>$("#"+i).addEventListener("input",renderLista));
 ligarLimparBusca("busca","limparBusca");
 $("#busca").addEventListener("focus",()=>{
@@ -1155,7 +1419,7 @@ async function importarBase(arq){
     ?`Nenhum equipamento ativo no arquivo (${inativosIgnorados} inativo(s) ignorado(s)).`
     :"Nenhum equipamento encontrado no arquivo.");
   const resumo=resumoImportacao(equipamentos,inativosIgnorados);
-  if(S.equipamentos.length&&!confirm(`Importar esta base?\n${resumo}\n\nIsso substitui a base atual e reinicia as marcações.`))return;
+  if(S.equipamentos.length&&!confirm(`Importar esta base para “${nomeUnidadeAtiva()}”?\n${resumo}\n\nIsso substitui a base atual desta unidade e reinicia as marcações dela. As outras unidades não são tocadas.`))return;
   S.equipamentos=equipamentos; S.achados=[]; salvar(); render();
   alert(`✅ Base importada e separada em equipamento, modelo, fabricante e setor:\n${resumo}`);
   document.querySelector('[data-aba="conf"]').click();
@@ -1489,7 +1753,7 @@ $("#btnModelo").onclick=()=>baixar("modelo-importacao.csv","\uFEFF"+MODELO,"text
 const MODELO_OS="Nº da OS;TAG;Tipo;Data de abertura;Situação;Prioridade;Setor\n1001;TAG-001;Corretiva;01/12/2026;Pendente;Urgente;UTI Adulto\n1002;TAG-002;Preventiva;10/12/2026;Aberta;Pouco urgente;UTI Adulto\n1003;TAG-003;Calibração;15/12/2026;Pendente;Urgente;Centro Cirúrgico\n";
 $("#btnModeloOS").onclick=()=>baixar("modelo-importacao-os.csv","\uFEFF"+MODELO_OS,"text/csv;charset=utf-8");
 $("#btnDemo").onclick=()=>{
- if(S.equipamentos.length&&!confirm("Carregar dados de demonstração? Isso substitui a base atual."))return;
+ if(S.equipamentos.length&&!confirm(`Carregar dados de demonstração em “${nomeUnidadeAtiva()}”? Isso substitui a base atual desta unidade.`))return;
  const setores=["UTI Adulto","Centro Cirúrgico","Enfermaria","Pronto Atendimento"];
  const tipos=["Monitor multiparamétrico","Bomba de infusão","Ventilador pulmonar","Oxímetro de pulso","Cardioversor","Cama hospitalar elétrica"];
  S.equipamentos=[]; let n=0;
@@ -1500,9 +1764,11 @@ $("#btnDemo").onclick=()=>{
  S.achados=[]; S.ordens=[]; mapaOS=null; salvar(); render();
  document.querySelector('[data-aba="conf"]').click();
 };
-$("#btnLimpar").onclick=()=>{if(confirm("Apagar base, marcações, registros de fora do setor, vínculos e ordens de serviço deste aparelho?")){
- S={equipamentos:[],achados:[],qrMap:{},ordens:[]}; mapaOS=null; salvar(); render();}};
+$("#btnLimpar").onclick=()=>{if(confirm(`Apagar base, marcações, registros de fora do setor, vínculos e ordens de serviço da unidade “${nomeUnidadeAtiva()}”? As outras unidades não são tocadas.`)){
+ S.equipamentos=[]; S.achados=[]; S.qrMap={}; S.ordens=[]; mapaOS=null; salvar(); render();}};
 // ---------- Exportação ----------
+const slugArquivo=texto=>String(texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"unidade";
 function linhasRelatorio(){
  const vinc=new Map(S.achados.filter(a=>a.vinculoId).map(a=>[a.vinculoId,a]));
  return S.equipamentos.map(e=>{const a=vinc.get(e.id);const st=statusEfetivo(e);
@@ -1520,7 +1786,8 @@ $("#btnExcel").onclick=()=>{
  if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
  const cab=["TAG","Equipamento","Modelo","Fabricante","Setor de cadastro","Nº Série","Patrimônio","Status","Setor onde foi encontrado","Funcionamento","Local exato","Sem tag","Sem preventiva","Sem calibração","Sem TSE","OS em aberto","Observações"];
  const cel=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- let csv=cab.map(cel).join(";")+"\n"+linhasRelatorio().map(r=>
+ let csv=`HospTec - InvenTec — Relatório de inventário\nUnidade: ${nomeUnidadeAtiva()}\nGerado em: ${new Date().toLocaleString("pt-BR")}\n\n`
+  +cab.map(cel).join(";")+"\n"+linhasRelatorio().map(r=>
   [r.tag,r.nome,r.modelo,r.fabricante,r.setor,r.serie,r.patrimonio,r.status,r.setorAchado,r.funcionamento,r.local,r.semTag,r.semPreventiva,r.semCalibracao,r.semTSE,r.ordens,r.obs].map(cel).join(";")).join("\n");
  if(S.achados.length){
   const cabA=["TAG","Equipamento","Setor de origem","Setor onde foi encontrado","Nº Série","Patrimônio","Situação","Sem tag","Sem preventiva","Sem calibração","Sem TSE","Observações"];
@@ -1538,7 +1805,7 @@ $("#btnExcel").onclick=()=>{
  if(semVinc.length){csv+="\n\nEquipamentos encontrados de outros setores (sem vínculo)\n"+cab.map(cel).join(";")+"\n"+
   semVinc.map(a=>[a.tag,a.nome,"","","",a.serie,a.patrimonio,"Sem vínculo com o cadastro",a.setorAchado,"","",
    a.semTag?"Sim":"Não",a.semPreventiva?"Sim":"Não",a.semCalibracao?"Sim":"Não",a.semTSE?"Sim":"Não","",a.obs].map(cel).join(";")).join("\n");}
- entregarArquivo("inventec-inventario.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+ entregarArquivo(`inventec-${slugArquivo(nomeUnidadeAtiva())}-inventario.csv`,"\uFEFF"+csv,"text/csv;charset=utf-8");
 };
 $("#btnPDF").onclick=()=>{
  if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
@@ -1561,11 +1828,12 @@ $("#btnPDF").onclick=()=>{
   linhas.map(r=>`<tr><td>${esc(r.tag)}</td><td>${esc(r.nome)}</td><td>${esc(r.origem)}</td><td>${esc(r.setorAchado)}</td><td>${esc(r.situacao)}</td><td>${r.semTag}</td><td>${r.semPreventiva}</td><td>${r.semCalibracao}</td><td>${r.semTSE}</td></tr>`).join("")}</table>`;
  const w=window.open("","_blank");
  if(!w)return alert("Permita pop-ups para gerar o PDF.");
- w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>HospTec - InvenTec — Inventário Tecnológico</title>
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>HospTec - InvenTec — ${esc(nomeUnidadeAtiva())} — Inventário Tecnológico</title>
  <style>body{font-family:system-ui,sans-serif;color:#17323a;margin:28px}h1{color:#0b5563;font-size:20px}h2{color:#0b5563;font-size:16px;margin-top:26px}
  table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #c9d8db;padding:5px;text-align:left}th{background:#e2eef0}
  footer{margin-top:30px;font-size:11px;color:#5c737a}</style></head><body>
  <h1>HospTec - InvenTec — Inventário Tecnológico de Equipamentos Médico-Hospitalares</h1>
+ <p><strong>Unidade: ${esc(nomeUnidadeAtiva())}</strong></p>
  <p>Gerado em ${new Date().toLocaleString("pt-BR")} · ${conf} de ${total} conferidos (${total?Math.round(conf/total*100):0}%)</p>
  <h2>Progresso por setor</h2><table><tr><th>Setor</th><th>Conferidos</th><th>Total</th></tr>
  ${setores.map(st=>{const d=rel.filter(r=>(r.setor||"Sem setor")===st);
@@ -1747,6 +2015,22 @@ if(window.matchMedia){
  if(mq.addEventListener)mq.addEventListener("change",seguirSistema);
 }
 render();
+if(primeiraAbertura){
+ // Usuário novo: a primeira unidade já existe como "Unidade 1"; a folha
+ // abre para ele nomear a unidade dele ou simplesmente fechar e usar.
+ abrirUnidades();
+ const campo=$("#novaUnidadeNome");
+ if(campo)campo.placeholder="Nome da sua primeira unidade (opcional)";
+}
+// Acesso programático mínimo (testes e suporte), sem expor dados de outras
+// unidades além dos metadados e do progresso.
+window.InvenTecUnidades={
+ listar:()=>estadoUnidades.unidades.map(u=>({id:u.id,nome:u.nome,arquivada:u.arquivada,
+  ativa:u.id===estadoUnidades.unidadeAtivaId,progresso:progressoDados(u.dados)})),
+ ativa:()=>({id:estadoUnidades.unidadeAtivaId,nome:nomeUnidadeAtiva()}),
+ criar:criarUnidade,trocar:trocarUnidade,renomear:renomearUnidade,
+ arquivar:arquivarUnidade,excluir:excluirUnidade
+};
 </script>
 </body>
 </html>
