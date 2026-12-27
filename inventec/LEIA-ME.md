@@ -63,7 +63,7 @@ impresso etc.). Quem abrir pode instalar no celular.
 
 O aplicativo guarda **um inventário separado para cada unidade
 hospitalar**, tudo no mesmo aparelho e sem misturar nada: equipamentos,
-setores, vínculos QR→TAG, ordens de serviço, marcações, achados fora do
+setores, etiquetas QR→TAG, ordens de serviço, marcações, achados fora do
 setor, progresso e relatórios são de cada unidade. A unidade em uso
 fica sempre visível no topo da tela; toque nela (ou em **Dados →
 Unidades hospitalares**) para trocar, criar uma nova unidade, renomear,
@@ -74,11 +74,50 @@ nome do arquivo.
 
 Quem já usava o aplicativo não perde nada: na primeira abertura desta
 versão, o inventário existente vira automaticamente a primeira unidade
-("Unidade 1", renomeável), com base, marcações, achados, vínculos e OS
+("Unidade 1", renomeável), com base, marcações, achados, etiquetas e OS
 preservados, e uma cópia de segurança do formato antigo fica guardada no
 aparelho.
 
 ## Como usar
+
+**Primeira entrada:** cadastre o nome da unidade hospitalar e o
+aplicativo leva você para **Dados**, com a sequência guiada —
+importar equipamentos, etiquetas QR→TAG e OS pendentes (opcional),
+marcando o que já foi feito — até o botão **Começar a conferência**.
+Dá para pular e explorar. Quem já usa o aplicativo não vê o guia de
+novo.
+
+**O fluxo de conferência é um só:** escolha o setor e aponte a
+câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio
+(a busca vale para todo o cadastro). Pelo QR, **Encontrado** já vem
+selecionado; digitando, nada vem selecionado e você confirma. A ficha
+é a mesma sendo o equipamento do setor ou de outro: dados preenchidos
+automaticamente, Encontrado/Não encontrado, pendências por exceção,
+funcionamento, local exato e observação. Ao salvar digitando, o
+aplicativo volta para a busca no mesmo setor, pronto para o próximo
+— bom para transcrever anotações em papel. O último local exato de
+cada setor fica como sugestão editável.
+
+**Equipamento de outro setor:** o aplicativo avisa na hora de qual
+setor ele é. Ele conta como encontrado no setor de origem, com a
+indicação de onde está, e aparece no setor onde foi achado. Marque se
+está ali **temporário** ou **definitivo**: o definitivo entra na
+lista de transferência e já nasce com a pendência de trocar a TAG.
+Em **Fora do Setor** fica o montante geral, agrupado por onde foram
+encontrados ou pelo setor de origem (dá para ver só o setor
+selecionado).
+
+**Tratativas:** a aba reúne, por setor e no geral, as pendências
+(sem tag, sem preventiva, sem calibração, sem TSE), as
+transferências definitivas e a troca de TAG — tudo ticável para ir
+resolvendo em paralelo. Ticar não apaga o registro da conferência:
+fica o histórico, com data, e dá para filtrar pendentes e tratados.
+Na mesma aba, a **fila de OS pendentes** vem da mais antiga para a
+mais nova (sem data de abertura vai para o fim, sinalizada), com
+filtro por setor: consulte o motivo no seu sistema pelo número da OS,
+anote a situação em uma linha e marque o andamento. O aplicativo não
+fecha OS nenhuma; ao reimportar, as OS que sumiram saem da fila e as
+anotações das que continuam são preservadas.
 
 1. **Dados → Importar CSV/XLSX**: carregue sua base com as colunas
    `TAG; Equipamento; Modelo; Fabricante; Setor; Nº Série; Patrimônio`
@@ -144,7 +183,7 @@ aparelho.
    exportado do sistema de gestão. O aplicativo lê página a página
    (mostrando o progresso), decodifica o QR Code de cada etiqueta e
    relaciona o código à TAG impressa automaticamente; antes de salvar,
-   ele mostra um resumo — quantos vínculos encontrou e quantos casam
+   ele mostra um resumo — quantas etiquetas encontrou e quantos casam
    com a base importada — e pede confirmação. Se o PDF não for
    reconhecido, nada é importado. Como alternativa, continua valendo
    importar um CSV de 2 colunas `Código;TAG`. A leitura em campo
