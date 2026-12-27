@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="metaTema" content="#0b5563">
+<script>try{var t=localStorage.getItem("inventmed-tema");if(t!=="claro"&&t!=="escuro")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"escuro":"claro";document.documentElement.dataset.tema=t;}catch(e){document.documentElement.dataset.tema="claro";}</script>
+<title>InventMed — Conferência de Inventário</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--petroleo:#0b5563;--petroleo2:#0e7c86;--destaque:#0b5563;--verde:#159947;--ambar:#b7791f;--vermelho:#c0392b;--azul:#1d6fb8;--fundo:#eef4f5;--cartao:#fff;--campo:#fff;--suave:#e2eef0;--trilha:#dce9ec;--texto:#17323a;--muted:#5c737a;--borda:#d5e2e5;--borda-item:#b9cdd1;--ok-fundo:#dff3e4;--ok-texto:#0d6e32;--mau-fundo:#fbe3e0;--mau-texto:#96281b;--ambar-fundo:#fdf0d2;--ambar-texto:#7a5600;--os-fundo:#e0ecfb;--os-texto:#174a7c;--aviso-fundo:#fdf6e0;--aviso-borda:#ecd9a0;--checks-fundo:#f4f8f9}
+html[data-tema="escuro"]{color-scheme:dark;--petroleo:#0f6b7a;--petroleo2:#25b8c7;--destaque:#6fd3e0;--verde:#2fbf71;--ambar:#f5b93f;--vermelho:#d9534a;--azul:#8ab8ff;--fundo:#07181d;--cartao:#0d242c;--campo:#0a1e26;--suave:#17333d;--trilha:#1a3944;--texto:#e8f3f5;--muted:#9db8bf;--borda:#1e3d47;--borda-item:#2a4a55;--ok-fundo:#123b2a;--ok-texto:#7ee2ae;--mau-fundo:#43221f;--mau-texto:#ffb4a8;--ambar-fundo:#3d2f10;--ambar-texto:#ffd479;--os-fundo:#17304a;--os-texto:#a9ccff;--aviso-fundo:#2e2a14;--aviso-borda:#6b5a1e;--checks-fundo:#102a33}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+header{background:linear-gradient(90deg,rgba(7,52,61,.88) 0%,rgba(11,85,99,.55) 55%,rgba(11,85,99,.15) 100%),url('capa.jpg') center right/cover no-repeat,var(--petroleo);color:#fff;padding:26px 16px 22px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.18)}header h1{text-shadow:0 1px 6px rgba(0,0,0,.45)}header p{text-shadow:0 1px 4px rgba(0,0,0,.5)}
+header h1{margin:0;font-size:21px}header p{margin:3px 0 0;font-size:13px;opacity:.9}
+main{max-width:860px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(20,60,70,.06)}
+.barra{height:12px;background:var(--trilha);border-radius:99px;overflow:hidden}.barra>div{height:100%;background:linear-gradient(90deg,var(--petroleo2),var(--verde));transition:width .3s}
+button,.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer;background:var(--petroleo);color:#fff;display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none}
+button.sec,.btn.sec{background:var(--suave);color:var(--destaque)}button.verde{background:var(--verde)}button.vermelho{background:var(--vermelho)}button:disabled{opacity:.5}
+/* font-size >=16px nos campos: abaixo disso o Safari do iPhone dá zoom automático ao focar e não volta sozinho */
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--borda);border-radius:10px;font-size:16px;background:var(--campo);color:var(--texto)}
+label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:10px 0 4px}
+.linha{display:flex;gap:8px;flex-wrap:wrap}.linha>*{flex:1}.linha .fixo{flex:0 0 auto}
+/* TAG precisa caber inteira (ex.: 15 caracteres a 16px): no celular ela
+   ocupa a linha toda e série/patrimônio dividem a linha de baixo */
+.linha-identificacao{display:grid;grid-template-columns:1.9fr 1.15fr .75fr;gap:8px}
+.linha-identificacao>div{min-width:0}
+@media(max-width:520px){.linha-identificacao{grid-template-columns:1fr 1fr}.linha-identificacao .campo-tag{grid-column:1/-1}}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;white-space:nowrap;font-size:14px;padding:11px 6px;background:var(--trilha);color:var(--destaque)}.tabs button.ativo{background:var(--petroleo);color:#fff}
+.item{background:var(--cartao);border:1px solid var(--borda);border-left:6px solid var(--borda-item);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.item.encontrado{border-left-color:var(--verde)}.item.nao{border-left-color:var(--vermelho)}.item.existe{border-left-color:var(--petroleo2)}
+.item h3{margin:0 0 3px;font-size:16px}.meta{font-size:13px;color:var(--muted)}
+.selo{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--suave);color:var(--destaque);margin:3px 3px 0 0}
+.selo.ok{background:var(--ok-fundo);color:var(--ok-texto)}.selo.mau{background:var(--mau-fundo);color:var(--mau-texto)}.selo.ambar{background:var(--ambar-fundo);color:var(--ambar-texto)}.selo.os{background:var(--os-fundo);color:var(--os-texto)}
+.os-ficha{background:var(--os-fundo);border:1px solid var(--borda);border-left:6px solid var(--azul);border-radius:10px;padding:11px;font-size:14px;margin-bottom:10px;color:var(--texto)}
+.os-ficha h3{margin:0 0 6px;font-size:14.5px;color:var(--os-texto)}.os-ficha ul{margin:0;padding-left:18px}.os-ficha li{margin:3px 0}
+.overlay{position:fixed;inset:0;background:rgba(10,35,42,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#ovSetorAchado{z-index:60} /* seletor abre por cima da ficha de Fora do Setor */
+.overlay.aberto{display:flex}.folha{background:var(--cartao);color:var(--texto);width:100%;max-width:680px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
+@media(min-width:700px){.overlay{align-items:center}.folha{border-radius:18px}}
+.folha h2{margin:0 30px 4px 0;font-size:19px}.fechar{position:sticky;float:right;background:var(--suave);color:var(--destaque);border-radius:50%;width:36px;height:36px;padding:0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.checks label{display:flex;align-items:center;gap:8px;background:var(--checks-fundo);border:1px solid var(--borda);border-radius:10px;padding:11px;margin:0;color:var(--texto);font-size:14.5px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--ambar)}
+.aviso{background:var(--aviso-fundo);border:1px solid var(--aviso-borda);border-radius:10px;padding:11px;font-size:14px;margin-bottom:10px}
+.oculto{display:none!important}
+.statusBtn{opacity:.45;transition:opacity .15s}
+.statusBtn.sel{opacity:1;outline:3px solid var(--texto);outline-offset:2px}
+select.erro,.campo-setor.erro{border:2px solid var(--vermelho);box-shadow:0 0 0 3px var(--mau-fundo)}
+.erroMsg{color:var(--vermelho);font-size:13.5px;font-weight:700;margin-top:5px}footer{text-align:center;color:var(--muted);padding:22px 18px 26px}
+footer .rotulo{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+footer .nome{font-size:15px;font-weight:700;color:var(--destaque);margin:3px 0 1px}
+footer .cargo{font-size:12.5px}
+footer:before{content:"";display:block;width:44px;height:2px;background:var(--petroleo2);border-radius:99px;margin:0 auto 12px;opacity:.55}
+.videoQR-wrap{position:relative;border-radius:12px;overflow:hidden;background:#000}
+#videoQR{display:block;width:100%;background:#000;aspect-ratio:4/3;object-fit:cover}
+.molduraQR{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.molduraQR .quadro{width:min(60%,270px);aspect-ratio:1/1;border:3px solid rgba(255,255,255,.92);border-radius:26px;box-shadow:0 0 0 999px rgba(4,25,31,.20),inset 0 0 0 1px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center}
+.molduraQR svg{width:38%;height:auto;opacity:.6;filter:drop-shadow(0 1px 4px rgba(0,0,0,.55))}
+.pequeno{font-size:13px;color:var(--muted)} .outroSetor{border-left:6px solid var(--ambar)} .outroSetor h3{margin:0 0 4px} .num{font-size:26px;font-weight:800;color:var(--destaque)}
+.seg button{background:var(--trilha);color:var(--destaque);font-size:13.5px;line-height:1.3;padding:10px 8px}.seg button.ativo{background:var(--petroleo);color:#fff}
+.grupoAchados{margin:16px 2px 8px;font-size:15px;color:var(--destaque)}
+@media(max-width:520px){.checks{grid-template-columns:1fr}}
+html[data-tema="escuro"] button.verde{color:#052e1b}
+html[data-tema="escuro"] header{background:linear-gradient(90deg,rgba(3,20,25,.94) 0%,rgba(5,35,43,.72) 55%,rgba(5,35,43,.35) 100%),url('capa.jpg') center right/cover no-repeat,#07242c}
+#btnTema{position:absolute;top:14px;right:14px;width:42px;height:42px;padding:0;border-radius:50%;background:rgba(4,32,39,.55);color:#fff;font-size:19px;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+header h1,header p{padding-right:52px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+.campo-setor{background:var(--campo);color:var(--texto);border:1px solid var(--borda);font-weight:500;justify-content:space-between;min-width:0;text-align:left}
+.campo-setor .rotulo-setor{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.campo-setor .seta{color:var(--muted);flex:0 0 auto}
+.todos-setores{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--suave);color:var(--texto);border-radius:12px;padding:14px;margin:12px 0 4px;text-align:left}
+.todos-setores .conta{color:var(--muted);font-weight:600;white-space:nowrap}
+.setor-linha{display:block;width:100%;text-align:left;background:transparent;color:var(--texto);padding:14px 6px;border-bottom:1px solid var(--borda);border-radius:0;font-weight:400}
+.setor-linha:active{background:var(--suave)}
+.setor-linha.selecionado{background:var(--suave);border-radius:12px}
+.setor-nome{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.setor-nome .marca{color:var(--petroleo2)}
+.setor-meta{color:var(--muted);font-size:13.5px;margin-top:2px}
+.setor-barra{height:6px;background:var(--trilha);border-radius:99px;margin-top:8px;overflow:hidden}
+.setor-barra>div{height:100%;background:linear-gradient(90deg,var(--petroleo2),#2bb3c0);border-radius:99px}
+.destaque-ambar{color:var(--ambar);font-weight:700}
+.destaque-azul{color:var(--azul);font-weight:700}
+.sugestao-outro{margin-top:10px;background:var(--aviso-fundo);border:1px solid var(--aviso-borda);border-left:6px solid var(--ambar);border-radius:12px;padding:12px}
+.sugestao-outro p{margin:0 0 10px;font-size:14.5px}
+.sugestao-outro .candidato{display:block;width:100%;text-align:left;background:var(--cartao);color:var(--texto);border:1px solid var(--borda);border-left:6px solid var(--petroleo2);border-radius:12px;padding:11px 12px;margin-top:8px;font-weight:400}
+.sugestao-outro .candidato:active{background:var(--suave)}
+.sugestao-outro .candidato b{display:block;font-size:15px}
+.sugestao-outro .candidato span{display:block;color:var(--muted);font-size:13px;margin-top:2px;font-weight:400}
+.sugestao-outro>button{width:100%;text-align:left;justify-content:flex-start;line-height:1.35}
+.busca-geral{border-left:6px solid var(--ambar)}
+.busca-geral h3{margin:0 0 4px}
+.busca-geral .candidato{display:block;width:100%;text-align:left;background:var(--suave);color:var(--texto);border:1px solid var(--borda);border-left:6px solid var(--petroleo2);border-radius:12px;padding:11px 12px;margin-top:8px;font-weight:400}
+.busca-geral .candidato:active{background:var(--cartao)}
+.busca-geral .candidato b{display:block;font-size:15px}
+.busca-geral .candidato span{display:block;color:var(--muted);font-size:13px;margin-top:2px;font-weight:400}
+.acoes-ja{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes-ja button{flex:1;min-width:140px;line-height:1.3}
+.ja-encontrado{border-left:6px solid var(--ambar)}
+.campo-busca{position:relative}
+.campo-busca input{padding:11px 42px 11px 10px}
+.campo-busca input[type="search"]::-webkit-search-cancel-button{display:none}
+.limpar-busca{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border-radius:50%;background:var(--suave);color:var(--destaque);font-size:15px;line-height:1}
+</style>
+</head>
+<body>
+<header><button id="btnTema" aria-label="Alternar modo noturno" title="Modo noturno">🌙</button><h1>📋 InventMed</h1><p>Conferência de inventário de equipamentos médico-hospitalares · funciona offline</p></header>
+<main>
+<div id="instalar" class="card oculto"><b>Instale o aplicativo</b><p class="pequeno">Tenha o app na tela inicial, como um aplicativo comum.</p><button id="btnInstalar">📲 Instalar aplicativo</button></div>
+<div id="iosDica" class="card oculto"><b>No iPhone:</b> toque em <b>Compartilhar</b> e depois em <b>“Adicionar à Tela de Início”</b> para instalar.</div>
+
+<section class="card">
+ <div class="linha" style="align-items:center"><div><div class="num" id="pct">0%</div><div class="pequeno" id="resumo">Nenhum equipamento carregado</div></div>
+ <button class="fixo verde" id="btnQR">📷 Ler QR Code</button></div>
+ <div class="barra" style="margin-top:10px"><div id="barra" style="width:0%"></div></div>
+ <p class="pequeno" id="contadores" style="margin:8px 0 0"></p>
+ <div id="progressoSetor" class="oculto" style="margin-top:12px;border-top:1px solid var(--borda);padding-top:10px">
+  <div class="linha" style="align-items:baseline">
+   <div id="rotuloSetorPct" style="font-weight:700;color:var(--destaque);overflow-wrap:anywhere;min-width:0"></div>
+   <div class="fixo" id="pctSetor" style="font-weight:800;color:var(--destaque);white-space:nowrap"></div>
+  </div>
+  <div class="barra" style="height:8px;margin-top:6px"><div id="barraSetor" style="width:0%"></div></div>
+ </div>
+</section>
+<nav class="tabs">
+ <button data-aba="conf" class="ativo">Conferência</button>
+ <button data-aba="achados">Fora do Setor</button>
+ <button data-aba="dados">Dados</button>
+</nav>
+
+<section id="aba-conf">
+ <div class="card">
+  <div class="campo-busca"><input id="busca" type="search" placeholder="Buscar TAG, equipamento, série, patrimônio ou nº da OS…"><button type="button" class="limpar-busca oculto" id="limparBusca" aria-label="Apagar busca" title="Apagar busca">✕</button></div>
+  <div id="sugestaoOutroSetor"></div>
+  <div class="linha" style="margin-top:8px">
+   <button type="button" class="campo-setor" id="fSetorBtn" aria-haspopup="dialog"><span class="rotulo-setor" id="fSetorRotulo">Todos os setores</span><span class="seta">▾</span></button><input type="hidden" id="fSetor" value="">
+   <select id="fStatus">
+    <option value="">Todos os status</option><option value="pendente">Pendentes</option>
+    <option value="encontrado">Encontrados</option><option value="nao">Não encontrados</option>
+    <option value="existe">Em outro setor</option><option value="pendencia">Com pendência</option>
+   </select>
+  </div>
+  <p class="pequeno" id="infoLista"></p>
+ </div>
+ <div id="outroSetorBox"></div>
+ <div id="lista"></div>
+ <div id="buscaGeralOutros"></div>
+</section>
+
+<section id="aba-achados" class="oculto">
+ <div class="card"><h3 style="margin-top:0" id="tituloForaSetor">Fora do Setor — equipamentos em outro setor</h3>
+ <p class="pequeno" id="descricaoForaSetor">Equipamento fora do setor não é somado ao setor onde foi encontrado. Ao vincular ao cadastro, o equipamento passa a constar como <b>“Encontrado em [setor onde foi encontrado]”</b>.</p>
+ <button id="btnNovoAchado">➕ Registrar equipamento de outro setor</button>
+ <div class="linha seg" style="margin-top:10px">
+  <button id="agrAchado" class="ativo">Por setor onde foi encontrado</button>
+  <button id="agrOrigem">Por setor de origem</button>
+ </div></div>
+ <div id="listaAchados"></div>
+</section>
+
+<section id="aba-dados" class="oculto">
+ <div class="card"><h3 style="margin-top:0">1 · Carregar equipamentos</h3>
+  <p class="pequeno">Importe CSV ou XLSX com as colunas <b>TAG, Equipamento, Setor, Nº Série, Patrimônio</b> — ou a exportação do sistema com a coluna combinada <b>Equipamento/Setor</b>, que o aplicativo separa sozinho em equipamento, modelo, fabricante e setor. Importar substitui a base atual (as marcações são reiniciadas).</p>
+  <p class="pequeno" id="infoBase" aria-live="polite"></p>
+  <div class="linha"><label class="btn fixo" style="margin:0">📥 Importar CSV/XLSX<input id="arqBase" type="file" accept=".csv,.xlsx,.xls,.txt" class="oculto"></label>
+  <button class="sec" id="btnModelo">Baixar modelo CSV</button>
+  <button class="sec" id="btnDemo">Dados de demonstração</button></div>
+ </div>
+ <div class="card"><h3 style="margin-top:0">2 · Vínculo código QR → TAG (opcional)</h3>
+  <p class="pequeno">Se o QR Code da etiqueta guarda um código interno diferente da TAG, importe o <b>PDF de etiquetas</b> exportado do sistema de gestão: o aplicativo lê cada etiqueta, decodifica o QR Code e relaciona o código à TAG impressa, automaticamente. Se preferir, importe um CSV de 2 colunas: <b>Código;TAG</b>. <span id="infoQR"></span></p>
+  <div class="linha">
+   <label class="btn fixo" style="margin:0">📄 Importar PDF de etiquetas<input id="arqPDF" type="file" accept=".pdf,application/pdf" class="oculto"></label>
+   <label class="btn sec fixo" style="margin:0">Importar vínculo CSV<input id="arqQR" type="file" accept=".csv,.txt" class="oculto"></label>
+  </div>
+  <p class="pequeno" id="infoPDF" aria-live="polite" style="margin:8px 0 0"></p>
+ </div>
+ <div class="card"><h3 style="margin-top:0">3 · Ordens de serviço em aberto (opcional)</h3>
+  <p class="pequeno">Importe a planilha de OS em aberto exportada do sistema de gestão (CSV ou XLSX), com as colunas <b>Nº da OS, TAG, Tipo, Data de abertura, Situação, Prioridade e Setor</b> — os nomes das colunas podem variar, o aplicativo reconhece. Cada OS é relacionada ao equipamento pela <b>TAG</b> e aparece no cartão e na ficha, com busca pelo número da OS. É só informação para o conferente: <b>não marca equipamento como encontrado</b>. Importar de novo substitui a lista de OS, sem tocar na base, nas marcações nem nos vínculos QR.</p>
+  <p class="pequeno" id="infoOS" aria-live="polite"></p>
+  <div class="linha"><label class="btn fixo" style="margin:0">🔧 Importar OS em aberto<input id="arqOS" type="file" accept=".csv,.xlsx,.xls,.txt" class="oculto"></label>
+  <button class="sec" id="btnModeloOS">Baixar modelo CSV de OS</button></div>
+ </div>
+ <div class="card"><h3 style="margin-top:0">4 · Exportar relatório</h3>
+  <div class="linha"><button id="btnExcel">⬇️ Excel (CSV)</button><button class="sec" id="btnPDF">🖨️ PDF / Imprimir</button></div>
+ </div>
+ <div class="card"><h3 style="margin-top:0">Recomeçar</h3>
+  <p class="pequeno">Apaga base, marcações, registros de fora do setor, vínculos e ordens de serviço salvos neste aparelho.</p>
+  <button class="vermelho" id="btnLimpar">🗑️ Limpar tudo e recomeçar</button>
+ </div>
+</section>
+<footer><div class="rotulo">Ideia e desenvolvimento</div><div class="nome">Diogo Oliveira dos Santos</div><div class="cargo">Engenheiro Mecatrônico</div></footer>
+</main>
+
+<div class="overlay" id="ovSetor"><div class="folha">
+ <button class="fechar" data-fechar="ovSetor">✕</button><h2>Setor</h2>
+ <div class="campo-busca" style="margin-top:10px"><input id="buscaSetor" type="search" placeholder="🔍 Buscar setor..."><button type="button" class="limpar-busca oculto" id="limparBuscaSetor" aria-label="Apagar busca de setor" title="Apagar busca">✕</button></div>
+ <div id="listaSetores"></div>
+</div></div>
+<div class="overlay" id="ovSetorAchado"><div class="folha">
+ <button class="fechar" data-fechar="ovSetorAchado">✕</button><h2>Setor onde foi encontrado</h2>
+ <p class="pequeno">Escolha qualquer setor da base — não precisa ser o setor selecionado na conferência.</p>
+ <div class="campo-busca" style="margin-top:10px"><input id="buscaSetorAchado" type="search" placeholder="🔍 Buscar setor..."><button type="button" class="limpar-busca oculto" id="limparBuscaSetorAchado" aria-label="Apagar busca de setor" title="Apagar busca">✕</button></div>
+ <div id="listaSetoresAchado"></div>
+ <label>Outro local/setor não cadastrado</label>
+ <div class="linha"><input id="outroSetorAchado" placeholder="Ex.: sala de manutenção externa"><button type="button" class="fixo" id="btnOutroSetorAchado">Usar este local</button></div>
+ <div class="erroMsg oculto" id="outroSetorAchadoErro">Digite o local/setor para usar.</div>
+</div></div>
+<div class="overlay" id="ovFicha"><div class="folha" id="folhaFicha"></div></div>
+<div class="overlay" id="ovAchado"><div class="folha" id="folhaAchado"></div></div>
+<div class="overlay" id="ovRelatorio"><div class="folha" id="folhaRelatorio"></div></div>
+<div class="overlay" id="ovJaEncontrado"><div class="folha" id="folhaJaEncontrado"></div></div>
+<div class="overlay" id="ovQR"><div class="folha">
+ <button class="fechar" data-fechar="ovQR">✕</button><h2>Ler QR Code</h2>
+ <p class="pequeno">Aponte a câmera para o QR Code da etiqueta. A câmera exige HTTPS (ou localhost).</p>
+ <div class="videoQR-wrap">
+  <video id="videoQR" playsinline muted></video>
+  <div class="molduraQR" aria-hidden="true"><div class="quadro"><svg viewBox="0 0 100 100" fill="#fff" aria-hidden="true"><rect x="10" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="22" r="4.5"/><rect x="66" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="78" cy="22" r="4.5"/><rect x="10" y="66" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="78" r="4.5"/><rect x="46" y="12" width="8" height="8" rx="2"/><rect x="46" y="28" width="8" height="8" rx="2"/><rect x="12" y="46" width="8" height="8" rx="2"/><rect x="28" y="46" width="8" height="8" rx="2"/><rect x="45" y="45" width="10" height="10" rx="2.5"/><rect x="66" y="46" width="8" height="8" rx="2"/><rect x="82" y="46" width="8" height="8" rx="2"/><rect x="52" y="66" width="9" height="9" rx="2"/><rect x="52" y="84" width="9" height="9" rx="2"/><rect x="70" y="66" width="9" height="9" rx="2"/><rect x="79" y="79" width="12" height="12" rx="3"/></svg></div></div>
+ </div>
+ <p id="msgQR" class="pequeno"></p>
+ <label>Ou digite o código / TAG</label>
+ <div class="linha"><input id="codigoManual" placeholder="Ex.: TAG-001 ou código interno"><button class="fixo" id="btnCodigoManual">Buscar</button></div>
+</div></div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const CHAVE="conferencia-inventario-pwa-v1";
+let S={equipamentos:[],achados:[],qrMap:{},ordens:[]};
+try{const salvo=localStorage.getItem(CHAVE); if(salvo) S=Object.assign(S,JSON.parse(salvo));}catch(e){}
+if(!Array.isArray(S.equipamentos))S.equipamentos=[];
+if(!Array.isArray(S.achados))S.achados=[];
+if(!S.qrMap||typeof S.qrMap!=="object")S.qrMap={};
+if(!Array.isArray(S.ordens))S.ordens=[]; // dados antigos sem OS: lista vazia, sem perder nada
+const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(S));}catch(e){alert("Não foi possível salvar neste aparelho: "+e.message);}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const PEND=[["semTag","Sem tag"],["semPreventiva","Sem preventiva"],["semCalibracao","Sem calibração"],["semTSE","Sem TSE"]];
+const temPend=e=>PEND.some(([k])=>e[k]);
+const vinculados=()=>new Set(S.achados.filter(a=>a.vinculoId).map(a=>a.vinculoId));
+const achadoVinculado=e=>S.achados.find(a=>a.vinculoId===e.id);
+function statusEfetivo(e){ if(vinculados().has(e.id)) return "existe"; return e.status||"pendente"; }
+const ROTULO={pendente:"Pendente",encontrado:"Encontrado",nao:"Não encontrado",existe:"Encontrado em outro setor"};
+const rotuloAchado=setor=>setor?`Encontrado em ${setor}`:"Encontrado em outro setor";
+const nomeCompleto=e=>[e.nome,e.modelo].filter(Boolean).join(" ");
+// ---------- Ordens de serviço em aberto ----------
+// Importadas pelo usuário em Dados e relacionadas ao equipamento pela TAG.
+// É só informação para o conferente: OS em aberto NÃO marca equipamento
+// como encontrado nem altera status.
+let mapaOS=null; // TAG normalizada -> [OS], refeito quando a lista muda
+function osPorTag(){
+ if(!mapaOS){mapaOS=new Map();
+  for(const o of S.ordens){const k=norm(o.tag);if(!k)continue;
+   if(!mapaOS.has(k))mapaOS.set(k,[]);mapaOS.get(k).push(o);}}
+ return mapaOS;
+}
+const ordensDoEquipamento=e=>osPorTag().get(norm(e.tag))||[];
+function idadeOS(o){
+ if(!o.abertura)return null;
+ const d=new Date(o.abertura+"T00:00:00"); if(isNaN(d))return null;
+ const hoje=new Date(); hoje.setHours(0,0,0,0);
+ const dias=Math.floor((hoje-d)/86400000);
+ return dias<0?null:dias;
+}
+const idadeTexto=o=>{const d=idadeOS(o);
+ return d===null?"":d===0?"aberta hoje":d===1?"há 1 dia":`há ${d} dias`;};
+const tipoTexto=o=>o.tipo?String(o.tipo).toLowerCase():"";
+function rotuloOS(o){ // "OS 12345 · corretiva · há 40 dias"
+ return ["OS "+(o.numero||"—"),tipoTexto(o),idadeTexto(o)].filter(Boolean).join(" · ");
+}
+function seloOS(e){
+ const os=ordensDoEquipamento(e); if(!os.length)return "";
+ if(os.length===1)return `<span class="selo os">🔧 ${esc(rotuloOS(os[0]))}</span>`;
+ const nums=os.map(o=>o.numero||"—");
+ const mostrados=nums.slice(0,3).join(", ")+(nums.length>3?", …":"");
+ return `<span class="selo os" title="${esc(nums.map(n=>"OS "+n).join(", "))}">🔧 ${os.length} OS em aberto: ${esc(mostrados)}</span>`;
+}
+function secaoOSFicha(e){
+ const os=ordensDoEquipamento(e); if(!os.length)return "";
+ const fmtData=o=>{if(!o.abertura)return "";
+  const [a,m,d]=o.abertura.split("-");return d&&m&&a?`${d}/${m}/${a}`:o.abertura;};
+ return `<div class="os-ficha"><h3>🔧 Ordens de serviço em aberto (${os.length})</h3><ul>${
+  os.map(o=>`<li><b>OS ${esc(o.numero||"—")}</b>${o.tipo?` · ${esc(tipoTexto(o))}`:""}${
+   o.abertura?` · aberta em ${esc(fmtData(o))}${idadeTexto(o)?` (${esc(idadeTexto(o))})`:""}`:""}${
+   o.situacao?` · ${esc(o.situacao)}`:""}${o.prioridade?` · prioridade ${esc(String(o.prioridade).toLowerCase())}`:""}${
+   o.setor?` · setor da OS: ${esc(o.setor)}`:""}</li>`).join("")}</ul>
+  <p class="pequeno" style="margin:6px 0 0">Informação para a conferência — OS em aberto não marca o equipamento como encontrado.</p></div>`;
+}
+
+// ---------- Prefixo automático da busca por setor ----------
+// Ao selecionar um setor, o campo Buscar já inicia com o começo que a
+// maioria das TAGs daquele setor compartilha (ex.: "ABC-1DE-F23-"), com o
+// cursor no final, para digitar só o final. O prefixo é calculado da base
+// importada de cada usuário — nada fixo de instituição nenhuma no código.
+// Critério: candidato cortado numa fronteira natural (após separador ou
+// antes do número final), com pelo menos 3 caracteres alfanuméricos,
+// compartilhado por pelo menos metade das TAGs do setor (mínimo 2); vale o
+// mais longo. Sem dominante claro (ou empate entre grupos rivais), o campo
+// inicia vazio. Apagar com o ✕ não repreenche: só ao selecionar o setor de
+// novo. Trocar de setor substitui o texto da busca pelo prefixo do novo
+// setor (ou vazio em "Todos os setores"/sem dominante).
+let prefixoAutomatico=null; // {setor,prefixo,norm,tamanhoFinal}
+function prefixoDominanteSetor(setor){
+ const tags=S.equipamentos.filter(e=>(e.setor||"Sem setor")===setor&&String(e.tag||"").trim())
+  .map(e=>String(e.tag).trim());
+ if(tags.length<2)return null;
+ const contagem=new Map(); // norm(prefixo) -> {n,formas:Map}
+ tags.forEach(tag=>{
+  const candidatos=new Set();
+  for(let i=0;i<tag.length;i++)
+   if(!/[A-Za-zÀ-ÿ0-9]/.test(tag[i])&&i+1<tag.length)candidatos.add(tag.slice(0,i+1));
+  const m=tag.match(/\d+$/);
+  if(m&&m.index>0)candidatos.add(tag.slice(0,m.index));
+  const vistos=new Set();
+  candidatos.forEach(p=>{
+   const chave=norm(p);
+   if(chave.length<3||chave.length>=norm(tag).length||vistos.has(chave))return;
+   vistos.add(chave);
+   if(!contagem.has(chave))contagem.set(chave,{n:0,formas:new Map()});
+   const c=contagem.get(chave); c.n++;
+   c.formas.set(p,(c.formas.get(p)||0)+1);
+  });
+ });
+ let elegiveis=[...contagem.entries()]
+  .filter(([,c])=>c.n>=2&&c.n/tags.length>=0.5)
+  .map(([chave,c])=>({chave,n:c.n,
+   prefixo:[...c.formas.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0][0]}))
+  .sort((a,b)=>b.chave.length-a.chave.length||b.n-a.n||a.prefixo.localeCompare(b.prefixo));
+ // Empate entre grupos rivais do mesmo tamanho e mesma contagem: não há
+ // dominante — tenta um prefixo mais curto comum; se não houver, vazio.
+ while(elegiveis.length>1){
+  const [a,b]=elegiveis;
+  if(a.chave.length===b.chave.length&&a.n===b.n&&!a.chave.startsWith(b.chave)&&!b.chave.startsWith(a.chave))
+   elegiveis=elegiveis.filter(c=>c.chave.length<a.chave.length);
+  else break;
+ }
+ if(!elegiveis.length)return null;
+ const escolhido=elegiveis[0];
+ // Tamanho típico do final (após o prefixo), para não mostrar cartão de
+ // outro setor/sem vínculo enquanto o conferente ainda digita o final.
+ const finais=new Map();
+ tags.forEach(tag=>{
+  const nt=norm(tag);
+  if(nt.startsWith(escolhido.chave)&&nt.length>escolhido.chave.length){
+   const tam=nt.length-escolhido.chave.length;
+   finais.set(tam,(finais.get(tam)||0)+1);
+  }
+ });
+ const tamanhoFinal=finais.size
+  ?[...finais.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0]:0;
+ return {setor,prefixo:escolhido.prefixo,norm:escolhido.chave,tamanhoFinal};
+}
+function aplicarPrefixoAutomaticoSetor(setor){
+ const campo=$("#busca");
+ prefixoAutomatico=setor?prefixoDominanteSetor(setor):null;
+ campo.value=prefixoAutomatico?prefixoAutomatico.prefixo:"";
+ const limpar=$("#limparBusca");
+ if(limpar)limpar.classList.toggle("oculto",!campo.value);
+ // Cursor no final, sem focar/abrir o teclado sozinho: o toque do
+ // conferente foca o campo já no ponto de digitar o final.
+ try{campo.setSelectionRange(campo.value.length,campo.value.length);}catch(e){}
+}
+
+// ---------- Equipamento já encontrado: avisar e perguntar se mudou ----------
+// Local físico conhecido: registro de fora do setor (vinculado ou com a
+// mesma TAG) manda; senão, status "encontrado" vale no setor de cadastro.
+const setorOrigemDe=e=>e.setor||"Sem setor";
+function achadoDoEquipamento(e){
+ return S.achados.find(a=>a.vinculoId===e.id)
+  ||S.achados.find(a=>!a.vinculoId&&a.tag&&e.tag&&norm(a.tag)===norm(e.tag))||null;
+}
+function localJaEncontrado(e){
+ const achado=achadoDoEquipamento(e);
+ if(achado)return {achado,setor:achado.setorAchado||"setor não informado",
+  quando:achado.registradoEm||achado.atualizadoEm||""};
+ if(e.status==="encontrado")return {achado:null,setor:setorOrigemDe(e),quando:e.conferidoEm||""};
+ return null;
+}
+function quandoTexto(quando){
+ if(!quando)return "";
+ const d=new Date(quando);
+ return isNaN(d)?"":` em ${d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}`;
+}
+function abrirConsultaJaEncontrado(e){
+ const info=localJaEncontrado(e);
+ if(info&&info.achado)abrirAchado(info.achado.id);
+ else abrirFicha(e.id);
+}
+// "Sim, mudou para cá": abre a ficha correspondente já preenchida para
+// confirmar funcionamento/pendências/local antes de gravar — nada é
+// gravado silenciosamente e nenhum registro é duplicado.
+function confirmarMudancaJaEncontrado(e,textoBusca){
+ const setor=$("#fSetor").value, info=localJaEncontrado(e);
+ if(!setor||!info)return;
+ const origem=setorOrigemDe(e);
+ if(info.achado&&setor===origem){
+  // Voltou ao setor de cadastro: confirmar na ficha encerra o registro
+  // de fora do setor e marca encontrado no próprio setor.
+  abrirFicha(e.id,"encontrado",{removerAchadoId:info.achado.id,
+   funcionamento:e.funcionamento||info.achado.funcionamento||"",
+   local:e.local||info.achado.local||"",obs:e.obs||info.achado.obs||"",
+   pendencias:Object.fromEntries(PEND.map(([k])=>[k,!!(e[k]||info.achado[k])])),
+   aviso:`🔄 Confirmando o retorno: este equipamento estava registrado como encontrado em <b>${esc(info.setor)}</b>. Ao salvar, ele passa a constar como encontrado aqui em <b>${esc(setor)}</b> e o registro de fora do setor é encerrado.`});
+  return;
+ }
+ const prefill={nome:nomeCompleto(e)||e.nome||"",tag:e.tag||"",serie:e.serie||"",
+  patrimonio:e.patrimonio||"",setorAchado:setor,vinculoId:e.id,
+  funcionamento:e.funcionamento||(info.achado&&info.achado.funcionamento)||"",
+  local:e.local||(info.achado&&info.achado.local)||""};
+ if(info.achado){
+  // Já era achado em outro setor: mesmo registro, só muda onde está.
+  if(!info.achado.nome)prefill.nome=nomeCompleto(e)||e.nome||"";
+  else delete prefill.nome;
+  abrirAchado(info.achado.id,prefill,textoBusca||"",{soSalvarExplicito:true});
+ }else{
+  // Estava encontrado no setor de cadastro e apareceu em outro setor.
+  PEND.forEach(([k])=>prefill[k]=!!e[k]);
+  prefill.obs=e.obs||"";
+  abrirAchado(null,prefill,textoBusca||"",{soSalvarExplicito:true});
+ }
+}
+function abrirAvisoJaEncontrado(e,textoBusca){
+ const info=localJaEncontrado(e); if(!info)return false;
+ const setor=$("#fSetor").value, origem=setorOrigemDe(e);
+ const mesmoSetor=!!setor&&info.setor===setor;
+ const perguntar=!!setor&&!mesmoSetor;
+ $("#folhaJaEncontrado").innerHTML=`<button class="fechar" data-fechar="ovJaEncontrado">✕</button>
+ <h2>⚠️ Equipamento já encontrado</h2>
+ <p class="meta"><b>${esc(nomeCompleto(e)||e.nome||"Equipamento")}</b> · TAG <b>${esc(e.tag||"—")}</b> · setor de cadastro: ${esc(origem)}</p>
+ <div class="aviso ja-encontrado">${mesmoSetor
+   ?`<b>Este equipamento já foi encontrado neste setor</b> (${esc(setor)})${esc(quandoTexto(info.quando))}.`
+   :`<b>Este equipamento já foi encontrado em ${esc(info.setor)}</b>${esc(quandoTexto(info.quando))}.`}
+ ${perguntar?`<br><br><b>Mudou para este setor (${esc(setor)})?</b>`:""}</div>
+ <div class="acoes-ja">
+ ${perguntar?`<button id="jaSim">Sim, mudou para cá</button>
+  <button class="sec" id="jaNao">Não, só conferindo</button>`
+  :`<button id="jaAbrir">Abrir ${info.achado?"registro":"ficha"} para revisar</button>
+  <button class="sec" id="jaNao">Fechar</button>`}
+ </div>`;
+ $("#ovJaEncontrado").classList.add("aberto"); ligarFechar();
+ aoFechar.ovJaEncontrado=null;
+ const sim=$("#jaSim"); if(sim)sim.onclick=()=>{fechar("ovJaEncontrado");confirmarMudancaJaEncontrado(e,textoBusca);};
+ const abrir=$("#jaAbrir"); if(abrir)abrir.onclick=()=>{fechar("ovJaEncontrado");abrirConsultaJaEncontrado(e);};
+ $("#jaNao").onclick=()=>fechar("ovJaEncontrado"); // não muda nada
+ return true;
+}
+function selos(e){let h="";const st=statusEfetivo(e);
+ const ach=st==="existe"?achadoVinculado(e):null;
+ h+=`<span class="selo ${st==="encontrado"||st==="existe"?"ok":st==="nao"?"mau":""}">${st==="existe"?esc(rotuloAchado(ach&&ach.setorAchado)):ROTULO[st]}</span>`;
+ PEND.forEach(([k,r])=>{if(e[k])h+=`<span class="selo ambar">${r}</span>`;});
+ h+=seloOS(e); return h;}
+
+function render(){
+ const total=S.equipamentos.length, vinc=vinculados();
+ const conf=S.equipamentos.filter(e=>statusEfetivo(e)!=="pendente").length;
+ const enc=S.equipamentos.filter(e=>statusEfetivo(e)==="encontrado").length;
+ const nao=S.equipamentos.filter(e=>statusEfetivo(e)==="nao").length;
+ const exi=S.equipamentos.filter(e=>statusEfetivo(e)==="existe").length;
+ const pen=S.equipamentos.filter(temPend).length;
+ const pct=total?Math.round(conf/total*100):0;
+ $("#pct").textContent=pct+"%";
+ $("#barra").style.width=pct+"%";
+ $("#resumo").textContent=total?`${conf} de ${total} equipamentos conferidos`:"Nenhum equipamento carregado — vá em Dados";
+ $("#contadores").textContent=total?`✓ ${enc} encontrados · ✕ ${nao} não encontrados · ⇄ ${exi} em outro setor · ⚠️ ${pen} com pendência`:"";
+ const tagsBaseOS=new Set(S.equipamentos.map(e=>norm(e.tag)));
+ const osCasadas=S.ordens.filter(o=>o.tag&&tagsBaseOS.has(norm(o.tag)));
+ const equipComOS=new Set(osCasadas.map(o=>norm(o.tag))).size;
+ $("#infoOS").textContent=S.ordens.length
+  ?`OS em aberto carregadas: ${S.ordens.length} · ${osCasadas.length} relacionada(s) a ${equipComOS} equipamento(s) da base · ${S.ordens.length-osCasadas.length} sem equipamento correspondente na base atual.`
+  :"Nenhuma OS em aberto carregada.";
+ $("#infoQR").textContent=Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} vínculo(s) carregado(s).`:"";
+ $("#infoBase").textContent=total?`Base atual: ${total} equipamento(s) · ${new Set(S.equipamentos.map(e=>e.setor).filter(Boolean)).size} setor(es) reconhecido(s) · ${S.equipamentos.filter(e=>!e.setor).length} sem setor · ${S.equipamentos.filter(e=>!e.fabricante).length} sem fabricante.`:"";
+ // setor selecionado: campo oculto #fSetor guarda o valor ("" = todos);
+ // se o setor sumiu da base (nova importação), volta para "Todos os setores".
+ const setoresBase=new Set(S.equipamentos.map(e=>e.setor||"Sem setor"));
+ if($("#fSetor").value&&!setoresBase.has($("#fSetor").value)){
+  $("#fSetor").value="";
+  if(prefixoAutomatico&&$("#busca").value===prefixoAutomatico.prefixo){
+   $("#busca").value=""; $("#limparBusca").classList.add("oculto");}
+  prefixoAutomatico=null;
+ }
+ $("#fSetorRotulo").textContent=$("#fSetor").value||"Todos os setores";
+ // Percentual do setor selecionado, abaixo do geral (some em "Todos os setores").
+ // Conferido = encontrado + localizado em outro setor.
+ const setorSel=$("#fSetor").value, boxSetor=$("#progressoSetor");
+ const statsSetor=setorSel?estatisticasSetores().find(g=>g.setor===setorSel):null;
+ if(statsSetor&&statsSetor.total){
+  const pctSetor=Math.round(statsSetor.conferidos/statsSetor.total*100);
+  $("#rotuloSetorPct").textContent=setorSel+":";
+  $("#pctSetor").textContent=`${pctSetor}% (${statsSetor.conferidos}/${statsSetor.total})`;
+  $("#barraSetor").style.width=pctSetor+"%";
+  boxSetor.classList.remove("oculto");
+ }else boxSetor.classList.add("oculto");
+ renderLista(); renderAchados();
+}
+const correspondeBusca=(e,q)=>[e.tag,e.nome,e.modelo,e.fabricante,e.serie,e.patrimonio]
+ .some(v=>norm(v).includes(q))
+ ||ordensDoEquipamento(e).some(o=>norm(o.numero).includes(q));
+// Correspondência exata (TAG, depois patrimônio, série e nº da OS), normalizada.
+const equipamentoExatoBusca=q=>S.equipamentos.find(e=>norm(e.tag)===q)
+ ||S.equipamentos.find(e=>e.patrimonio&&norm(e.patrimonio)===q)
+ ||S.equipamentos.find(e=>e.serie&&norm(e.serie)===q)
+ ||S.equipamentos.find(e=>ordensDoEquipamento(e).some(o=>norm(o.numero)===q))||null;
+function filtrados(){
+ const q=norm($("#busca").value), setor=$("#fSetor").value, st=$("#fStatus").value;
+ return S.equipamentos.filter(e=>{
+  if(setor&&(e.setor||"Sem setor")!==setor)return false;
+  if(st==="pendencia"){if(!temPend(e))return false;}
+  else if(st&&statusEfetivo(e)!==st)return false;
+  if(q&&!correspondeBusca(e,q))return false;
+  return true;});
+}
+// Busca geral dentro do setor selecionado: quem está mapeando um setor
+// (ex.: sala de engenharia, cheia de equipamentos de outros setores)
+// pesquisa por TAG, nome, série, patrimônio ou nº da OS em TODO o
+// cadastro, sem sair do setor. Os do próprio setor vêm primeiro, na
+// lista normal; abaixo, a seção "De outros setores" lista os demais,
+// tocáveis para registrar aqui já vinculados. Não aparece com busca
+// vazia, só com o prefixo automático, nem enquanto o final da TAG do
+// setor ainda está sendo digitado — para não listar o parque inteiro.
+// O equipamento da correspondência exata fica fora da seção: ele já
+// aparece no cartão automático acima da lista, sem oferta duplicada.
+function resultadosBuscaGeral(){
+ const setor=$("#fSetor").value, texto=$("#busca").value.trim(), q=norm(texto);
+ const vazio={setor,texto,total:0,lista:[]};
+ if(!setor||q.length<3||!S.equipamentos.length)return vazio;
+ if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&q.startsWith(prefixoAutomatico.norm)
+    &&q.length-prefixoAutomatico.norm.length<prefixoAutomatico.tamanhoFinal)return vazio;
+ const exato=equipamentoExatoBusca(q);
+ const relevancia=e=>{
+  if(norm(e.tag).startsWith(q))return 0;
+  if(norm(e.tag).includes(q))return 1;
+  if([e.serie,e.patrimonio].some(v=>norm(v).startsWith(q))
+     ||ordensDoEquipamento(e).some(o=>norm(o.numero).startsWith(q)))return 2;
+  if(norm(nomeCompleto(e)).startsWith(q))return 3;
+  if(norm(nomeCompleto(e)).includes(q))return 4;
+  return 5;};
+ const todos=S.equipamentos
+  .filter(e=>setorOrigemDe(e)!==setor&&(!exato||e.id!==exato.id)&&correspondeBusca(e,q))
+  .sort((a,b)=>relevancia(a)-relevancia(b)
+   ||setorOrigemDe(a).localeCompare(setorOrigemDe(b),"pt-BR")
+   ||String(nomeCompleto(a)).localeCompare(String(nomeCompleto(b)),"pt-BR")
+   ||String(a.tag||"").localeCompare(String(b.tag||"")));
+ return {setor,texto,total:todos.length,lista:todos.slice(0,12)};
+}
+function renderBuscaGeral(geral){
+ const box=$("#buscaGeralOutros"); if(!box)return;
+ if(!geral.total){box.innerHTML="";return;}
+ const {setor,texto,total,lista}=geral;
+ box.innerHTML=`<div class="card busca-geral"><h3>⇄ De outros setores (${total})</h3>
+ <p class="pequeno" style="margin:0">Encontrados na busca geral, fora de <b>${esc(setor)}</b>. Toque para registrar aqui, já vinculado e preenchido.</p>
+ ${lista.map(e=>{const info=localJaEncontrado(e), os=ordensDoEquipamento(e);
+  return `<button type="button" class="candidato" data-geral="${e.id}"><b>${esc(nomeCompleto(e)||"Equipamento")}</b><span>TAG <b>${esc(e.tag||"—")}</b> · setor de origem: <b>${esc(setorOrigemDe(e))}</b>${e.serie?` · Série ${esc(e.serie)}`:""}${e.patrimonio?` · Pat. ${esc(e.patrimonio)}`:""}${os.length?` · 🔧 OS ${os.slice(0,3).map(o=>esc(o.numero)).join(", ")}${os.length>3?"…":""}`:""}${info
+   ?`<br>⚠️ já encontrado em ${esc(info.setor)} — tocar para verificar se mudou para cá`
+   :`<br>Tocar registra aqui em ${esc(setor)}, já vinculado`}</span></button>`;}).join("")}
+ ${total>lista.length?`<p class="pequeno" style="margin:8px 0 0">Mostrando ${lista.length} de ${total} — continue digitando para refinar a busca.</p>`:""}</div>`;
+ $$("#buscaGeralOutros [data-geral]").forEach(el=>el.onclick=()=>{
+  const e=S.equipamentos.find(x=>x.id===el.dataset.geral);
+  if(!e)return;
+  if(localJaEncontrado(e))abrirAvisoJaEncontrado(e,texto);
+  else abrirRegistroOutroSetor(e,texto);});
+}
+function renderOutroSetor(){
+ const setor=$("#fSetor").value, box=$("#outroSetorBox");
+ if(!setor){box.innerHTML="";return;}
+ const achados=S.achados.filter(a=>(a.setorAchado||"")===setor);
+ if(!achados.length){box.innerHTML="";return;}
+ box.innerHTML=`<div class="card outroSetor"><h3 id="toggleFora" style="cursor:pointer;margin:0">Fora do Setor — encontrados aqui: ${achados.length} <span id="setaFora">▸</span></h3>
+ <div id="corpoFora" class="oculto"><p class="pequeno">Não somam a este setor; contam como conferidos no setor de origem.</p>
+ ${achados.length?achados.map(a=>{const v=S.equipamentos.find(e=>e.id===a.vinculoId);
+  return `<div class="item existe" data-achado="${a.id}"><h3>${esc(a.nome||(v&&v.nome)||"Equipamento achado")}</h3>
+  <div class="meta">TAG <b>${esc(a.tag||(v&&v.tag)||"—")}</b> · setor de origem: <b>${esc(v?v.setor||"—":"sem vínculo")}</b> · encontrado em <b>${esc(setor)}</b></div>
+  <div><span class="selo ${v?"ok":"ambar"}">${v?esc(rotuloAchado(setor)):"Sem vínculo com o cadastro"}</span>${PEND.filter(([k])=>a[k]).map(([,r])=>`<span class="selo ambar">${r}</span>`).join("")}</div></div>`;}).join("")
+ :""}
+ </div></div>`;
+ $$("#outroSetorBox [data-achado]").forEach(el=>el.onclick=()=>abrirAchado(el.dataset.achado));
+ const tg=$("#toggleFora"); if(tg)tg.onclick=()=>{const c=$("#corpoFora");c.classList.toggle("oculto");$("#setaFora").textContent=c.classList.contains("oculto")?"▸":"▾";};
+}
+// Busca por TAG fora do setor selecionado: oferece registrar como
+// equipamento de outro setor (Fora do Setor), já vinculado e preenchido,
+// transferindo o texto digitado para a ficha — nunca redigitar a TAG.
+function abrirRegistroOutroSetor(equipamento,textoBusca){
+ const setor=$("#fSetor").value;
+ if(equipamento){
+  const existente=S.achados.find(a=>a.vinculoId===equipamento.id)
+   ||S.achados.find(a=>!a.vinculoId&&a.tag&&norm(a.tag)===norm(equipamento.tag));
+  if(existente){abrirAchado(existente.id,null,textoBusca);return;}
+  const prefill={nome:nomeCompleto(equipamento),tag:equipamento.tag||"",serie:equipamento.serie||"",
+   patrimonio:equipamento.patrimonio||"",setorAchado:setor,vinculoId:equipamento.id,
+   funcionamento:equipamento.funcionamento||"",local:equipamento.local||"",obs:equipamento.obs||""};
+  PEND.forEach(([k])=>prefill[k]=!!equipamento[k]);
+  abrirAchado(null,prefill,textoBusca);
+ }else{
+  const tag=String(textoBusca||"").trim().replace(/\s*-\s*/g,"-").replace(/\s+/g," ");
+  const existente=S.achados.find(a=>a.tag&&norm(a.tag)===norm(tag));
+  if(existente){abrirAchado(existente.id,null,textoBusca);return;}
+  abrirAchado(null,{tag,setorAchado:setor,vinculoId:null},textoBusca);
+ }
+}
+// Botão "Registrar equipamento de outro setor" da aba Fora do Setor:
+// abre o cadastro aproveitando o texto da busca, se houver — exato já
+// vinculado e preenchido, parcial com candidatos para toque único, sem
+// correspondência sem vínculo com o texto preenchido, busca vazia/só
+// prefixo em branco. Na Conferência, o caminho é o cartão automático
+// abaixo da busca, que leva ao mesmo destino, sem divergência.
+function abrirDeOutroSetorPelaBusca(){
+ const setor=$("#fSetor").value;
+ let texto=$("#busca").value.trim();
+ // Só o prefixo automático do setor não é TAG digitada: abre em branco.
+ if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&texto===prefixoAutomatico.prefixo)texto="";
+ const q=norm(texto);
+ if(!q){abrirAchado(null,null,"");return;}
+ // Correspondência exata por TAG, patrimônio ou série (normalizados).
+ // Mais de um equipamento com o mesmo identificador: vira candidatos.
+ const exatos=[...new Map(S.equipamentos.filter(e=>
+   norm(e.tag)===q||(e.patrimonio&&norm(e.patrimonio)===q)||(e.serie&&norm(e.serie)===q)
+   ||ordensDoEquipamento(e).some(o=>norm(o.numero)===q))
+  .map(e=>[e.id,e])).values()];
+ if(exatos.length===1){
+  const exato=exatos[0];
+  if(localJaEncontrado(exato)){abrirAvisoJaEncontrado(exato,texto);return;}
+  abrirRegistroOutroSetor(exato,texto);
+  return;
+ }
+ // Parcial com candidatos: transfere o texto para "Buscar no cadastro
+ // para vincular" e lista os candidatos — nunca redigitar.
+ const temCandidato=S.equipamentos.some(e=>correspondeBusca(e,q));
+ if(temCandidato){abrirAchado(null,null,texto);return;}
+ // Sem correspondência: registro sem vínculo, texto já preenchido.
+ abrirRegistroOutroSetor(null,texto);
+}
+let sugestaoJaDispensada="";
+function renderSugestaoBusca(){
+ const box=$("#sugestaoOutroSetor"); if(!box)return;
+ const setor=$("#fSetor").value, texto=$("#busca").value.trim(), q=norm(texto);
+ box.innerHTML="";
+ if(!q||!S.equipamentos.length)return;
+ const setorDe=e=>e.setor||"Sem setor";
+ const exato=equipamentoExatoBusca(q);
+ if(exato){
+  const origem=setorDe(exato), info=localJaEncontrado(exato);
+  if(info){
+   // Já foi encontrado: avisar onde está e, havendo setor em foco
+   // diferente, perguntar se mudou para cá.
+   const chave=setor+"|"+q+"|"+exato.id+"|"+info.setor;
+   if(sugestaoJaDispensada===chave)return;
+   const mesmoSetor=!!setor&&info.setor===setor;
+   const perguntar=!!setor&&!mesmoSetor;
+   box.innerHTML=`<div class="sugestao-outro ja-encontrado"><p>⚠️ <b>TAG ${esc(exato.tag||texto)}</b> (setor de cadastro: <b>${esc(origem)}</b>) ${mesmoSetor
+     ?`<b>já foi encontrada neste setor</b> (${esc(setor)})${esc(quandoTexto(info.quando))}.`
+     :`<b>já foi encontrada em ${esc(info.setor)}</b>${esc(quandoTexto(info.quando))}.`}
+    ${perguntar?`<br><b>Mudou para este setor (${esc(setor)})?</b>`:""}</p>
+    <div class="acoes-ja">
+    ${perguntar?`<button type="button" id="btnJaSim">Sim, mudou para cá</button>
+     <button type="button" class="sec" id="btnJaNao">Não, só conferindo</button>`
+     :`<button type="button" id="btnJaAbrir">Abrir ${info.achado?"registro":"ficha"} para revisar</button>
+     <button type="button" class="sec" id="btnJaNao">Fechar</button>`}
+    </div></div>`;
+   const sim=$("#btnJaSim"); if(sim)sim.onclick=()=>confirmarMudancaJaEncontrado(exato,texto);
+   const abrir=$("#btnJaAbrir"); if(abrir)abrir.onclick=()=>abrirConsultaJaEncontrado(exato);
+   $("#btnJaNao").onclick=()=>{sugestaoJaDispensada=chave;renderLista();}; // não muda nada
+   return;
+  }
+  if(!setor||origem===setor)return; // ainda não encontrado: busca normal
+  box.innerHTML=`<div class="sugestao-outro"><p>⇄ <b>TAG ${esc(exato.tag||texto)}</b> é do setor <b>${esc(origem)}</b>, não de ${esc(setor)}.</p>
+   <button type="button" id="btnSugestaoOutro">Registrar como equipamento de outro setor aqui em ${esc(setor)}</button></div>`;
+  $("#btnSugestaoOutro").onclick=()=>abrirRegistroOutroSetor(exato,texto);
+  return;
+ }
+ if(!setor)return;
+ // Prefixo automático + final ainda incompleto: não poluir com cartão de
+ // outro setor/sem vínculo enquanto o conferente digita o final.
+ if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&q.startsWith(prefixoAutomatico.norm)
+    &&q.length-prefixoAutomatico.norm.length<prefixoAutomatico.tamanhoFinal)return;
+ if(q.length<3)return; // parcial curta demais: não poluir enquanto digita
+ // TAG inexistente no cadastro inteiro: oferece registro sem vínculo,
+ // só para texto com cara de TAG (tem dígito), não para busca por nome.
+ const existeAlgum=S.equipamentos.some(e=>correspondeBusca(e,q));
+ if(existeAlgum||!/\d/.test(texto))return;
+ const existente=S.achados.find(a=>a.tag&&norm(a.tag)===q);
+ box.innerHTML=`<div class="sugestao-outro"><p>⇄ <b>TAG ${esc(texto)}</b> não consta no cadastro${existente
+   ?` e já está registrada como encontrada em <b>${esc(existente.setorAchado||"—")}</b>.`
+   :""}</p>
+  <button type="button" id="btnSugestaoOutro">${existente
+   ?"Abrir registro já existente (sem duplicar)"
+   :`Registrar como equipamento de outro setor aqui em ${esc(setor)} (sem vínculo)`}</button></div>`;
+ $("#btnSugestaoOutro").onclick=()=>abrirRegistroOutroSetor(null,texto);
+}
+function renderLista(){
+ renderSugestaoBusca();
+ renderOutroSetor();
+ const lista=filtrados(), geral=resultadosBuscaGeral();
+ $("#infoLista").textContent=S.equipamentos.length
+  ?`Mostrando ${lista.length} de ${S.equipamentos.length} equipamentos.${geral.total?` +${geral.total} de outros setores abaixo.`:""}`:"";
+ $("#lista").innerHTML=lista.length?lista.map(e=>`<div class="item ${statusEfetivo(e)}" data-id="${e.id}">
+  <h3>${esc(nomeCompleto(e)||"Equipamento")}</h3>
+  <div class="meta">TAG <b>${esc(e.tag||"—")}</b> · ${esc(e.setor||"Sem setor")}${e.fabricante?` · ${esc(e.fabricante)}`:""}${e.serie?` · Série ${esc(e.serie)}`:""}${e.patrimonio?` · Pat. ${esc(e.patrimonio)}`:""}</div>
+  <div>${selos(e)}</div></div>`).join("")
+ :`<div class="card">${S.equipamentos.length
+   ?(geral.total?"Nenhum equipamento deste setor com essa busca — veja <b>De outros setores</b> abaixo.":"Nenhum equipamento com esses filtros.")
+   :"👋 Comece em <b>Dados</b>: importe sua planilha ou carregue os dados de demonstração."}</div>`;
+ $$("#lista .item").forEach(el=>el.onclick=()=>abrirFicha(el.dataset.id));
+ renderBuscaGeral(geral);
+}
+let agruparAchados="achado"; // "achado" = setor onde foi encontrado · "origem" = setor de cadastro
+function itemAchado(a){
+ const v=S.equipamentos.find(e=>e.id===a.vinculoId);
+ return `<div class="item ${v?"existe":""}" data-id="${a.id}"><h3>${esc(a.nome||(v&&v.nome)||"Equipamento achado")}</h3>
+  <div class="meta">TAG ${esc(a.tag||(v&&v.tag)||"—")} · achado em <b>${esc(a.setorAchado||"—")}</b>${a.serie?` · Série ${esc(a.serie)}`:""}${a.patrimonio?` · Pat. ${esc(a.patrimonio)}`:""}</div>
+  <div>${v?`<span class="selo ok">${esc(rotuloAchado(a.setorAchado))}</span><span class="selo">Origem: ${esc(v.setor||"—")}</span>`:'<span class="selo ambar">Sem vínculo com o cadastro</span>'}
+  ${PEND.filter(([k])=>a[k]).map(([,r])=>`<span class="selo ambar">${r}</span>`).join("")}</div></div>`;
+}
+function renderAchados(){
+ // Aba vinculada ao setor selecionado, com as duas visões:
+ // "achado" = equipamentos DESTE setor encontrados em outros setores,
+ // agrupados por onde foram encontrados;
+ // "origem" = equipamentos de outros setores encontrados NESTE setor,
+ // agrupados pelo setor de origem. Sem setor selecionado, mostra todos.
+ const setor=$("#fSetor").value;
+ const porId=new Map(S.equipamentos.map(e=>[e.id,e]));
+ const origemDe=a=>{const v=porId.get(a.vinculoId);return v?(v.setor||"Sem setor"):null;};
+ const visaoEncontrado=setor
+  ?S.achados.filter(a=>origemDe(a)===setor&&(a.setorAchado||"")!==setor)
+  :S.achados.slice();
+ const visaoOrigem=setor
+  ?S.achados.filter(a=>(a.setorAchado||"")===setor&&origemDe(a)!==setor)
+  :S.achados.slice();
+ const lista=agruparAchados==="origem"?visaoOrigem:visaoEncontrado;
+ $("#agrAchado").classList.toggle("ativo",agruparAchados==="achado");
+ $("#agrOrigem").classList.toggle("ativo",agruparAchados==="origem");
+ $("#agrAchado").textContent=`Por setor onde foi encontrado (${visaoEncontrado.length})`;
+ $("#agrOrigem").textContent=`Por setor de origem (${visaoOrigem.length})`;
+ $("#tituloForaSetor").textContent=setor
+  ?`Fora do Setor — ${setor}`:"Fora do Setor — equipamentos em outro setor";
+ $("#descricaoForaSetor").innerHTML=!setor
+  ?'Equipamento fora do setor não é somado ao setor onde foi encontrado. Ao vincular ao cadastro, o equipamento passa a constar como <b>“Encontrado em [setor onde foi encontrado]”</b>.'
+  :agruparAchados==="origem"
+   ?`Equipamentos de outros setores encontrados em <b>${esc(setor)}</b>, agrupados pelo setor de origem. Não somam a este setor; contam como conferidos no setor de origem.`
+   :`Equipamentos de <b>${esc(setor)}</b> encontrados em outros setores, agrupados por onde foram encontrados. Contam como conferidos neste setor — não estão perdidos.`;
+ if(!lista.length){
+  $("#listaAchados").innerHTML=`<div class="card">${!setor
+   ?"Nenhum equipamento fora do setor registrado."
+   :agruparAchados==="origem"
+    ?"Nenhum equipamento de outro setor encontrado aqui."
+    :"Nenhum equipamento deste setor encontrado em outro setor."}</div>`;
+  return;}
+ const chave=a=>{
+  if(agruparAchados==="origem")return origemDe(a)||"Sem vínculo com o cadastro";
+  return a.setorAchado||"Sem setor informado";};
+ const grupos={};
+ lista.forEach(a=>{(grupos[chave(a)]=grupos[chave(a)]||[]).push(a);});
+ const nomes=Object.keys(grupos).sort((x,y)=>
+  (x.startsWith("Sem ")-y.startsWith("Sem "))||x.localeCompare(y,"pt-BR"));
+ $("#listaAchados").innerHTML=nomes.map(g=>
+  `<h3 class="grupoAchados">${agruparAchados==="origem"
+    ?(g==="Sem vínculo com o cadastro"?esc(g):"Origem: "+esc(g))
+    :"Encontrados em "+esc(g)} <span class="pequeno">(${grupos[g].length})</span></h3>`+
+  grupos[g].map(itemAchado).join("")).join("");
+ $$("#listaAchados .item").forEach(el=>el.onclick=()=>abrirAchado(el.dataset.id));
+}
+// ---------- Ficha ----------
+let fichaId=null;
+function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
+ const e=S.equipamentos.find(x=>x.id===id); if(!e)return; fichaId=id;
+ const st=statusEfetivo(e);
+ const funcInicial=opcoes.funcionamento!==undefined?opcoes.funcionamento:(e.funcionamento||"");
+ const localInicial=opcoes.local!==undefined?opcoes.local:(e.local||"");
+ const obsInicial=opcoes.obs!==undefined?opcoes.obs:(e.obs||"");
+ const pendInicial=k=>opcoes.pendencias?!!opcoes.pendencias[k]:!!e[k];
+ $("#folhaFicha").innerHTML=`<button class="fechar" data-fechar="ovFicha">✕</button>
+ <h2>${esc(nomeCompleto(e)||"Equipamento")}</h2>
+ <p class="meta">TAG <b>${esc(e.tag||"—")}</b> · Setor de cadastro: ${esc(e.setor||"—")}<br>
+ ${e.modelo?`Modelo: ${esc(e.modelo)} · `:""}${e.fabricante?`Fabricante: ${esc(e.fabricante)}<br>`:""}
+ ${e.serie?`Nº série: ${esc(e.serie)} · `:""}${e.patrimonio?`Patrimônio: ${esc(e.patrimonio)}`:""}</p>
+ ${opcoes.aviso?`<div class="aviso">${opcoes.aviso}</div>`
+  :st==="existe"?`<div class="aviso">✅ <b>${esc(rotuloAchado((achadoVinculado(e)||{}).setorAchado))}.</b> Não está perdido: foi localizado fora do setor de cadastro. Veja em Fora do Setor.</div>`:""}
+ ${secaoOSFicha(e)}
+ <div class="linha">
+  <button class="verde statusBtn" id="fEnc">✓ Encontrado</button>
+  <button class="vermelho statusBtn" id="fNao">✕ Não encontrado</button>
+  <button class="sec statusBtn" id="fPend">↩ Pendente</button>
+ </div>
+ <label>Funcionamento *</label>
+ <select id="fFunc"><option value="">Selecione…</option>
+ ${["Funcionando","Funcionando com restrição","Parado / com defeito","Em manutenção"].map(o=>`<option ${funcInicial===o?"selected":""}>${o}</option>`).join("")}</select>
+ <div class="erroMsg oculto" id="fFuncErro">Informe o funcionamento para salvar.</div>
+ <label>Local exato onde está</label><input id="fLocal" value="${esc(localInicial)}" placeholder="Ex.: leito 4, sala de equipamentos…">
+ <label>Pendências (marque só o que falta — desmarcado = em dia)</label>
+ <div class="checks">${PEND.map(([k,r])=>`<label><input type="checkbox" data-pend="${k}" ${pendInicial(k)?"checked":""}> ${r}</label>`).join("")}</div>
+ <label>Observações</label><textarea id="fObs" rows="3">${esc(obsInicial)}</textarea>
+ <div class="linha" style="margin-top:12px"><button id="fSalvar">Salvar e voltar à lista</button>
+ <button class="sec" id="fProximo">Salvar e próximo pendente →</button></div>`;
+ $("#ovFicha").classList.add("aberto"); ligarFechar();
+ // Escolha de status só é gravada ao salvar; tocar nos botões apenas marca e permanece na ficha.
+ let escolha=escolhaInicial||e.status||"pendente";
+ const pintarEscolha=()=>{$("#fEnc").classList.toggle("sel",escolha==="encontrado");
+  $("#fNao").classList.toggle("sel",escolha==="nao");
+  $("#fPend").classList.toggle("sel",escolha==="pendente");};
+ pintarEscolha();
+ $("#fEnc").onclick=()=>{escolha="encontrado";pintarEscolha();};
+ $("#fNao").onclick=()=>{escolha="nao";pintarEscolha();};
+ $("#fPend").onclick=()=>{escolha="pendente";pintarEscolha();};
+ $("#fFunc").addEventListener("change",()=>{$("#fFunc").classList.remove("erro");$("#fFuncErro").classList.add("oculto");});
+ const gravar=()=>{ // funcionamento obrigatório ao registrar encontrado/não encontrado
+  if(escolha!=="pendente"&&!$("#fFunc").value){
+   $("#fFunc").classList.add("erro");$("#fFuncErro").classList.remove("oculto");
+   $("#fFunc").focus();$("#fFunc").scrollIntoView({block:"center"});return false;}
+  const antes=JSON.stringify([e.status,e.funcionamento,e.local,e.obs,PEND.map(([k])=>!!e[k])]);
+  e.status=escolha;e.funcionamento=$("#fFunc").value;e.local=$("#fLocal").value.trim();e.obs=$("#fObs").value.trim();
+  $$("#folhaFicha [data-pend]").forEach(c=>e[c.dataset.pend]=c.checked);
+  // Retorno confirmado ao setor de cadastro encerra o registro de fora do setor.
+  if(opcoes.removerAchadoId)S.achados=S.achados.filter(a=>a.id!==opcoes.removerAchadoId);
+  if(escolha==="encontrado"&&(opcoes.removerAchadoId||
+    antes!==JSON.stringify([e.status,e.funcionamento,e.local,e.obs,PEND.map(([k])=>!!e[k])])))
+   e.conferidoEm=new Date().toISOString();
+  salvar(); render(); return true;};
+ aoFechar.ovFicha=null; // fechar pelo X / clique fora descarta, sem salvar nem bloquear
+ $("#fSalvar").onclick=()=>{if(gravar())fechar("ovFicha");};
+ $("#fProximo").onclick=()=>{if(!gravar())return;const prox=S.equipamentos.find(x=>x.id!==id&&statusEfetivo(x)==="pendente"&&(!$("#fSetor").value||(x.setor||"Sem setor")===$("#fSetor").value));
+  if(prox)abrirFicha(prox.id);else{fechar("ovFicha");alert("Nenhum pendente restante neste filtro. 🎉");}};
+}
+const aoFechar={}; // id do overlay -> salvar edição pendente ao fechar pelo X / clique fora
+function fechar(id,salvarPendente){
+ const pendente=aoFechar[id]; aoFechar[id]=null; // limpa antes: salvar não reentra em fechar
+ if(salvarPendente&&pendente)pendente();
+ $("#"+id).classList.remove("aberto"); if(id==="ovQR")pararCamera();}
+function ligarFechar(){$$("[data-fechar]").forEach(b=>b.onclick=()=>fechar(b.dataset.fechar,true));}
+$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target===ov)fechar(ov.id,true);}));
+// ---------- Achados ----------
+let achadoEditando=null;
+function sugerirVinculo(a){
+ const porTag=S.equipamentos.find(e=>a.tag&&norm(e.tag)===norm(a.tag));
+ if(porTag)return porTag;
+ const porPat=S.equipamentos.find(e=>a.patrimonio&&norm(e.patrimonio)===norm(a.patrimonio));
+ if(porPat)return porPat;
+ return S.equipamentos.find(e=>a.serie&&norm(e.serie)===norm(a.serie))||null;
+}
+function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
+ achadoEditando=id||null;
+ const registro=id?S.achados.find(x=>x.id===id):null;
+ const a=registro?Object.assign({},registro,prefill||{})
+  :Object.assign({nome:"",tag:"",serie:"",patrimonio:"",setorAchado:$("#fSetor").value||"",obs:"",vinculoId:null},prefill||{});
+ if(id&&!registro)return;
+ const vinc=a.vinculoId?S.equipamentos.find(e=>e.id===a.vinculoId):null;
+ const funcInicial=a.funcionamento||(vinc&&vinc.funcionamento)||"";
+ const localInicial=a.local||(vinc&&vinc.local)||"";
+ $("#folhaAchado").innerHTML=`<button class="fechar" data-fechar="ovAchado">✕</button>
+ <h2>${id?"Editar registro — Fora do Setor":"Registrar equipamento de outro setor"}</h2>
+ <p class="pequeno">Categoria: <b>Equipamentos encontrados de outros setores</b> — não soma ao setor onde foi achado.</p>
+ <label>Equipamento</label><input id="aNome" value="${esc(a.nome||"")}">
+ <div class="linha-identificacao"><div class="campo-tag"><label>TAG</label><input id="aTag" placeholder="Ex.: ABC-1DE-F23-001" value="${esc(a.tag||"")}"></div>
+ <div><label>Nº série</label><input id="aSerie" value="${esc(a.serie||"")}"></div>
+ <div><label>Patrimônio</label><input id="aPat" value="${esc(a.patrimonio||"")}"></div></div>
+ <label>Setor onde foi encontrado *</label>
+ <button type="button" class="campo-setor" id="aSetorBtn" aria-haspopup="dialog" style="width:100%"><span class="rotulo-setor" id="aSetorRotulo">${esc(a.setorAchado||"Selecione o setor…")}</span><span class="seta">▾</span></button><input type="hidden" id="aSetor" value="${esc(a.setorAchado||"")}">
+ <div class="erroMsg oculto" id="aSetorErro">Informe o setor onde foi encontrado para salvar.</div>
+ <label>Funcionamento *</label>
+ <select id="aFunc"><option value="">Selecione…</option>
+ ${["Funcionando","Funcionando com restrição","Parado / com defeito","Em manutenção"].map(o=>`<option ${funcInicial===o?"selected":""}>${o}</option>`).join("")}</select>
+ <div class="erroMsg oculto" id="aFuncErro">Informe o funcionamento para salvar.</div>
+ <label>Local exato onde está</label><input id="aLocal" value="${esc(localInicial)}" placeholder="Ex.: leito 4, sala de equipamentos…">
+ <label>Pendências (marque só o que falta)</label>
+ <div class="checks">${PEND.map(([k,r])=>`<label><input type="checkbox" data-apend="${k}" ${a[k]?"checked":""}> ${r}</label>`).join("")}</div>
+ <label>Observações</label><textarea id="aObs" rows="2">${esc(a.obs||"")}</textarea>
+ <div id="aVinculo" style="margin-top:12px"></div>
+ <label>Buscar no cadastro para vincular (TAG, série ou patrimônio)</label>
+ <div class="campo-busca"><input id="aBusca" type="search" placeholder="Digite para buscar…" value="${esc(textoBusca||"")}"><button type="button" class="limpar-busca oculto" id="limparABusca" aria-label="Apagar busca no cadastro" title="Apagar busca">✕</button></div><div id="aResultados"></div>
+ <div class="linha" style="margin-top:14px"><button id="aSalvarLer">📷 Salvar e ler próximo</button>
+ <button class="sec" id="aSalvarVoltar">Salvar e voltar à lista</button>
+ ${id?'<button class="vermelho fixo" id="aExcluir">Excluir</button>':""}</div>`;
+ $("#ovAchado").classList.add("aberto"); ligarFechar(); ligarLimparBusca("aBusca","limparABusca");
+ let vinculoId=a.vinculoId||null;
+ const mostrarVinculo=()=>{
+  const v=S.equipamentos.find(e=>e.id===vinculoId);
+  $("#aVinculo").innerHTML=v?`<div class="aviso">🔗 Vinculado a <b>${esc(nomeCompleto(v)||v.nome)}</b> (TAG ${esc(v.tag)}, setor de origem ${esc(v.setor||"—")}) — constará como <b>${esc(rotuloAchado($("#aSetor").value.trim()))}</b>.
+   <button class="sec" id="aDesvincular" style="margin-top:8px">Desvincular</button></div>`
+   :'<div class="aviso">Sem vínculo por enquanto — o achado pode ser salvo assim e vinculado depois.</div>';
+  const d=$("#aDesvincular"); if(d)d.onclick=()=>{vinculoId=null;mostrarVinculo();};
+ };
+ const sugerir=()=>{
+  if(vinculoId)return;
+  const sug=sugerirVinculo({tag:$("#aTag").value,serie:$("#aSerie").value,patrimonio:$("#aPat").value});
+  if(sug){vinculoId=sug.id; if(!$("#aNome").value)$("#aNome").value=sug.nome||"";
+   if(sug.funcionamento&&!$("#aFunc").value)$("#aFunc").value=sug.funcionamento;
+   if(sug.local&&!$("#aLocal").value)$("#aLocal").value=sug.local; mostrarVinculo();}
+ };
+ ["aTag","aSerie","aPat"].forEach(i=>$("#"+i).addEventListener("change",sugerir));
+ $("#aSetor").addEventListener("input",mostrarVinculo);
+ $("#aSetorBtn").onclick=()=>abrirSeletorSetorAchado($("#aSetor").value,setorEscolhido=>{
+  $("#aSetor").value=setorEscolhido;
+  $("#aSetorRotulo").textContent=setorEscolhido||"Selecione o setor…";
+  $("#aSetorBtn").classList.remove("erro");$("#aSetorErro").classList.add("oculto");
+  mostrarVinculo();
+ });
+ sugerir(); mostrarVinculo();
+ $("#aBusca").addEventListener("input",ev=>{
+  const q=norm(ev.target.value);
+  $("#aResultados").innerHTML=q?S.equipamentos.filter(e=>[e.tag,e.nome,e.modelo,e.fabricante,e.serie,e.patrimonio].some(v=>norm(v).includes(q))).slice(0,8)
+   .map(e=>{const info=localJaEncontrado(e);
+    return `<div class="item" data-vinc="${e.id}"><h3>${esc(nomeCompleto(e)||e.nome)}</h3><div class="meta">TAG ${esc(e.tag)} · ${esc(e.setor||"—")}${info?` · ⚠️ já encontrado em ${esc(info.setor)}`:""}</div></div>`;}).join(""):"";
+  $$("#aResultados [data-vinc]").forEach(el=>el.onclick=()=>{
+   const v=S.equipamentos.find(e=>e.id===el.dataset.vinc);
+   if(!v)return;
+   // Já encontrado: avisar e perguntar se mudou, sem duplicar registro.
+   // Exceção: o próprio registro em edição / já vinculado nesta ficha.
+   const info=localJaEncontrado(v);
+   if(info&&vinculoId!==v.id&&!(info.achado&&achadoEditando&&info.achado.id===achadoEditando)){
+    fechar("ovAchado");abrirAvisoJaEncontrado(v,$("#aBusca").value.trim());return;}
+   vinculoId=v.id;
+   if(v){$("#aNome").value=nomeCompleto(v)||"";$("#aTag").value=v.tag||"";$("#aSerie").value=v.serie||"";$("#aPat").value=v.patrimonio||"";
+    if(v.funcionamento)$("#aFunc").value=v.funcionamento; if(v.local)$("#aLocal").value=v.local;}
+   $("#aResultados").innerHTML="";mostrarVinculo();});
+ });
+ if(textoBusca&&!vinculoId)$("#aBusca").dispatchEvent(new Event("input",{bubbles:true}));
+ $("#aFunc").addEventListener("change",()=>{$("#aFunc").classList.remove("erro");$("#aFuncErro").classList.add("oculto");});
+ const gravarAchado=aoFecharPeloX=>{
+  const dados={nome:$("#aNome").value.trim(),tag:$("#aTag").value.trim(),serie:$("#aSerie").value.trim(),
+   patrimonio:$("#aPat").value.trim(),setorAchado:$("#aSetor").value.trim(),obs:$("#aObs").value.trim(),vinculoId,
+   funcionamento:$("#aFunc").value,local:$("#aLocal").value.trim()};
+  $$("#folhaAchado [data-apend]").forEach(c=>dados[c.dataset.apend]=c.checked);
+  const vazio=!dados.nome&&!dados.tag&&!dados.serie&&!dados.patrimonio&&!dados.obs&&!dados.vinculoId
+   &&!PEND.some(([k])=>dados[k]);
+  if(!achadoEditando&&vazio)return true; // fechar um achado novo em branco não cria registro
+  // Setor onde foi encontrado é obrigatório: sem ele não grava.
+  // No X, sem setor, fecha descartando (não grava pela metade).
+  if(!dados.setorAchado){
+   if(aoFecharPeloX)return true;
+   $("#aSetorBtn").classList.add("erro");$("#aSetorErro").classList.remove("oculto");
+   $("#aSetorBtn").focus();$("#aSetorBtn").scrollIntoView({block:"center"});return false;}
+  // Funcionamento obrigatório para equipamento vinculado ao cadastro.
+  // No X, sem funcionamento, fecha descartando (não grava pela metade).
+  if(dados.vinculoId&&!dados.funcionamento){
+   if(aoFecharPeloX)return true;
+   $("#aFunc").classList.add("erro");$("#aFuncErro").classList.remove("oculto");
+   $("#aFunc").focus();$("#aFunc").scrollIntoView({block:"center"});return false;}
+  const duplicado=S.achados.find(x=>x.id!==achadoEditando&&(
+   (dados.vinculoId&&x.vinculoId===dados.vinculoId)
+   ||(!dados.vinculoId&&!x.vinculoId&&dados.tag&&x.tag&&norm(x.tag)===norm(dados.tag)&&(x.setorAchado||"")===dados.setorAchado)));
+  const existente=achadoEditando&&S.achados.find(x=>x.id===achadoEditando);
+  const alvo=duplicado||existente;
+  const campos=["nome","tag","serie","patrimonio","setorAchado","obs","vinculoId","funcionamento","local",...PEND.map(([k])=>k)];
+  const mudou=!alvo||campos.some(k=>(alvo[k]??"")!==(dados[k]??"")&&!!alvo[k]!==!!dados[k]||(typeof dados[k]==="string"&&(alvo[k]||"")!==dados[k]));
+  if(alvo&&!mudou&&!duplicado)return true; // só consulta: nada muda, nem a data
+  const agora=new Date().toISOString();
+  dados.atualizadoEm=agora;
+  if(duplicado){
+   if(!duplicado.registradoEm)dados.registradoEm=agora;
+   Object.assign(duplicado,dados);
+   if(existente)S.achados=S.achados.filter(x=>x.id!==existente.id);
+   achadoEditando=duplicado.id;
+  }else if(existente){
+   if(!existente.registradoEm)dados.registradoEm=agora;
+   Object.assign(existente,dados);
+  }else{const novo=Object.assign({id:uid(),registradoEm:agora},dados);S.achados.push(novo);achadoEditando=novo.id;}
+  // Funcionamento/local confirmados valem também para o cadastro vinculado.
+  const v=dados.vinculoId&&S.equipamentos.find(e=>e.id===dados.vinculoId);
+  if(v){v.funcionamento=dados.funcionamento;v.local=dados.local;v.conferidoEm=agora;}
+  salvar(); render(); return true;
+ };
+ // Fechar pelo X salva a edição pendente válida — exceto na confirmação
+ // de mudança de setor, que só grava no Salvar explícito (X cancela).
+ aoFechar.ovAchado=opcoes.soSalvarExplicito?null:()=>gravarAchado(true);
+ $("#aSalvarVoltar").onclick=()=>{if(gravarAchado())fechar("ovAchado");};
+ $("#aSalvarLer").onclick=()=>{if(gravarAchado()){fechar("ovAchado");$("#btnQR").click();}};
+ const ex=$("#aExcluir"); if(ex)ex.onclick=()=>{if(confirm("Excluir este registro?")){aoFechar.ovAchado=null;S.achados=S.achados.filter(x=>x.id!==achadoEditando);salvar();render();fechar("ovAchado");}};
+}
+// ---------- Seletor do setor onde foi encontrado ----------
+// Relação de TODOS os setores da base, com busca, para registrar onde o
+// equipamento realmente está (ex.: percorrendo a Unidade 17, vincular um
+// aspirador que está em manutenção na sala de engenharia) sem trocar o
+// setor selecionado na conferência. Local não cadastrado: texto livre.
+let aoEscolherSetorAchado=null;
+function setoresDaBase(){
+ return [...new Set(S.equipamentos.map(e=>e.setor||"Sem setor"))]
+  .sort((x,y)=>(x==="Sem setor")-(y==="Sem setor")||x.localeCompare(y,"pt-BR"));
+}
+function renderListaSetoresAchado(){
+ const q=norm($("#buscaSetorAchado").value), atual=$("#aSetor")?$("#aSetor").value:"";
+ const setores=setoresDaBase().filter(st=>!q||norm(st).includes(q));
+ $("#listaSetoresAchado").innerHTML=setores.length
+  ?setores.map(st=>`<button type="button" class="setor-linha${st===atual?" selecionado":""}" data-setor-achado="${esc(st)}">
+   <div class="setor-nome">${esc(st)}${st===atual?' <span class="marca">✓</span>':""}</div></button>`).join("")
+  :'<p class="pequeno" style="padding:14px 6px">'+(S.equipamentos.length
+    ?"Nenhum setor encontrado para essa busca."
+    :"Nenhum equipamento carregado — importe a base em Dados ou use o outro local abaixo.")+'</p>';
+ $$("#listaSetoresAchado [data-setor-achado]").forEach(el=>el.onclick=()=>{
+  const escolher=aoEscolherSetorAchado; aoEscolherSetorAchado=null;
+  fechar("ovSetorAchado");
+  if(escolher)escolher(el.dataset.setorAchado);
+ });
+}
+function abrirSeletorSetorAchado(atual,escolher){
+ aoEscolherSetorAchado=escolher;
+ $("#buscaSetorAchado").value="";
+ $("#outroSetorAchado").value=atual&&!setoresDaBase().includes(atual)?atual:"";
+ $("#outroSetorAchadoErro").classList.add("oculto");
+ renderListaSetoresAchado();
+ $("#ovSetorAchado").classList.add("aberto"); ligarFechar();
+ const limpar=$("#limparBuscaSetorAchado");
+ if(limpar)limpar.classList.add("oculto");
+}
+$("#buscaSetorAchado").addEventListener("input",renderListaSetoresAchado);
+ligarLimparBusca("buscaSetorAchado","limparBuscaSetorAchado");
+$("#btnOutroSetorAchado").onclick=()=>{
+ const local=$("#outroSetorAchado").value.trim();
+ if(!local){$("#outroSetorAchadoErro").classList.remove("oculto");
+  $("#outroSetorAchado").focus();return;}
+ const escolher=aoEscolherSetorAchado; aoEscolherSetorAchado=null;
+ fechar("ovSetorAchado");
+ if(escolher)escolher(local);
+};
+$("#btnNovoAchado").onclick=abrirDeOutroSetorPelaBusca;
+$("#agrAchado").onclick=()=>{agruparAchados="achado";renderAchados();};
+$("#agrOrigem").onclick=()=>{agruparAchados="origem";renderAchados();};
+// ✕ para apagar a busca inteira com um toque e já digitar outra.
+function ligarLimparBusca(idCampo,idBotao){
+ const campo=$("#"+idCampo),botao=$("#"+idBotao); if(!campo||!botao)return;
+ const atualizar=()=>botao.classList.toggle("oculto",!campo.value);
+ campo.addEventListener("input",atualizar);
+ botao.onclick=()=>{campo.value="";
+  if(idCampo==="busca")prefixoAutomatico=null;
+  campo.dispatchEvent(new Event("input",{bubbles:true}));
+  atualizar(); campo.focus();};
+ atualizar();
+}
+// ---------- Abas ----------
+$$(".tabs button").forEach(b=>b.onclick=()=>{
+ $$(".tabs button").forEach(x=>x.classList.toggle("ativo",x===b));
+ ["conf","achados","dados"].forEach(a=>$("#aba-"+a).classList.toggle("oculto",a!==b.dataset.aba));});
+["busca","fStatus"].forEach(i=>$("#"+i).addEventListener("input",renderLista));
+ligarLimparBusca("busca","limparBusca");
+$("#busca").addEventListener("focus",()=>{
+ const campo=$("#busca");
+ if(prefixoAutomatico&&campo.value===prefixoAutomatico.prefixo){
+  const fim=campo.value.length;
+  setTimeout(()=>{try{campo.setSelectionRange(fim,fim);}catch(e){}},0);
+ }});
+// ---------- Importação ----------
+function parseCSV(texto){
+ texto=String(texto||"").replace(/^\uFEFF/,"");
+ if(!texto.trim())return[];
+ const primeiraLinha=texto.split(/\r?\n/)[0];
+ const delim=(primeiraLinha.split(";").length>=primeiraLinha.split(",").length)?";":",";
+ const linhas=[];let linha=[],atual="",aspas=false;
+ const fecharCelula=()=>{linha.push(atual.trim());atual="";};
+ const fecharLinha=()=>{fecharCelula();if(linha.some(c=>c))linhas.push(linha);linha=[];};
+ for(let i=0;i<texto.length;i++){const c=texto[i];
+  if(aspas){
+   if(c==='"'){if(texto[i+1]==='"'){atual+='"';i++;}else aspas=false;}
+   else atual+=c;
+  }else if(c==='"'&&atual.trim()==="")aspas=true;
+  else if(c===delim)fecharCelula();
+  else if(c==="\n")fecharLinha();
+  else if(c!=="\r")atual+=c;}
+ if(atual!==""||linha.length)fecharLinha();
+ return linhas;
+}
+// TAG exportada com espaços ao redor dos hífens ("ABC - 1DE - F23-001")
+// é normalizada para casar com os vínculos QR→TAG e com a busca.
+const normalizarTag=tag=>String(tag??"").trim().replace(/\s*-\s*/g,"-").replace(/\s+/g," ");
+// Modelo só é separado quando é inequívoco: último termo mistura letras e
+// números (ex.: "OXÍMETRO DE PULSO PM-60"). Senão, fica junto à descrição,
+// sem inventar separação.
+function separarModelo(texto){
+ const partes=String(texto||"").trim().split(/\s+/).filter(Boolean);
+ if(partes.length>=2){
+  const ultimo=partes[partes.length-1];
+  if(/[A-Za-zÀ-ÿ]/.test(ultimo)&&/\d/.test(ultimo)&&partes.slice(0,-1).every(p=>!/\d/.test(p)))
+   return {descricao:partes.slice(0,-1).join(" "),modelo:ultimo};}
+ return {descricao:String(texto||"").trim(),modelo:""};
+}
+// Coluna combinada "Equipamento/Setor" da exportação do sistema de gestão:
+// "CARDIOVERSOR CARDIOMAX 8 (INSTRAMED) ENFERMARIA - UNIDADE 13", com o
+// setor na mesma linha, após o fabricante entre parênteses, ou na segunda
+// linha da célula. Separa equipamento, modelo, fabricante e setor; quando
+// não dá para separar, mantém o texto como equipamento, sem perder a linha.
+function separarEquipamentoSetor(celula){
+ const linhas=String(celula??"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ let texto=linhas[0]||"",setor=linhas.slice(1).join(" ").trim(),fabricante="",resto="";
+ const m=texto.match(/^(.*)\(([^()]*)\)\s*(.*)$/);
+ if(m){texto=m[1].trim();fabricante=m[2].trim();
+  resto=m[3].replace(/^[-–—:]\s*/,"").trim();}
+ if(!setor&&resto){setor=resto;resto="";}
+ const {descricao,modelo}=separarModelo(texto);
+ return {equipamento:descricao,modelo,fabricante,setor,resto};
+}
+function linhasParaEquipamentos(linhas){
+ if(linhas.length<2)throw new Error("Arquivo sem linhas de dados.");
+ const cab=linhas[0].map(norm);
+ const achar=opcoes=>cab.findIndex(c=>opcoes.includes(c));
+ const iTag=achar(["tag","codigo","cod","etiqueta"]),
+       iCombinado=achar(["equipamentosetor","equipamentoesetor","descricaoesetor","equipamentolocal","descricaosetor"]),
+       iNome=achar(["equipamento","descricao","nome","item"]),
+       iSetor=achar(["setor","local","unidade","departamento"]),
+       iModelo=achar(["modelo"]),iFabricante=achar(["fabricante","marca"]),
+       iSerie=achar(["nserie","numeroserie","serie","ns"]),
+       iPat=achar(["patrimonio","npatrimonio","tombo","bem"]),
+       iInativo=achar(["inativo","inativa"]),iAtivo=achar(["ativo","ativa"]);
+ if(iTag<0&&iNome<0&&iCombinado<0)
+  throw new Error("Não encontrei as colunas TAG/Equipamento. Use o modelo CSV.");
+ const cel=(l,i)=>i>=0?String(l[i]??"").trim():"";
+ const ehSim=v=>["sim","s","true","1","inativo","inativa"].includes(norm(v));
+ let inativosIgnorados=0;
+ const equipamentos=[];
+ for(const l of linhas.slice(1)){
+  if(!l.some(c=>String(c??"").trim()))continue;
+  const inativo=(iInativo>=0&&ehSim(cel(l,iInativo)))||
+                (iAtivo>=0&&cel(l,iAtivo)!==""&&!ehSim(cel(l,iAtivo)));
+  if(inativo){inativosIgnorados++;continue;}
+  const combinado=iCombinado>=0?cel(l,iCombinado):"";
+  const separado=separarEquipamentoSetor(combinado||cel(l,iNome));
+  let nome=separado.equipamento,modelo=cel(l,iModelo)||separado.modelo,
+      fabricante=cel(l,iFabricante)||separado.fabricante,
+      setor=cel(l,iSetor)||separado.setor;
+  // Texto após o parêntese que não virou setor volta para o equipamento.
+  if(separado.resto)nome=[nome,separado.resto].filter(Boolean).join(" ");
+  equipamentos.push({id:uid(),tag:normalizarTag(cel(l,iTag)),nome,modelo,fabricante,setor,
+   serie:cel(l,iSerie),patrimonio:cel(l,iPat),
+   status:"pendente",funcionamento:"",local:"",obs:"",
+   semTag:false,semPreventiva:false,semCalibracao:false,semTSE:false});
+ }
+ return {equipamentos,inativosIgnorados};
+}
+function resumoImportacao(equipamentos,inativosIgnorados){
+ const setores=new Set(equipamentos.map(e=>e.setor).filter(Boolean)).size;
+ const semSetor=equipamentos.filter(e=>!e.setor).length;
+ const semFabricante=equipamentos.filter(e=>!e.fabricante).length;
+ const comModelo=equipamentos.filter(e=>e.modelo).length;
+ let r=`${equipamentos.length} equipamento(s) ativo(s) · ${setores} setor(es) reconhecido(s) · ${semSetor} sem setor · ${semFabricante} sem fabricante · ${comModelo} com modelo separado.`;
+ if(inativosIgnorados)r+=`\n${inativosIgnorados} equipamento(s) inativo(s) foram ignorados (fora do parque).`;
+ return r;
+}
+async function importarBase(arq){
+ try{
+  let resultado;
+  if(/\.xlsx?$/i.test(arq.name)){
+   if(typeof XLSX==="undefined")throw new Error("Leitor de XLSX não carregou (sem internet?). Salve como CSV e importe o CSV.");
+   const wb=XLSX.read(await arq.arrayBuffer());
+   const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""})
+    .map(l=>l.map(c=>String(c??"").trim()));
+   resultado=linhasParaEquipamentos(linhas);
+  }else resultado=linhasParaEquipamentos(parseCSV(await arq.text()));
+  const {equipamentos,inativosIgnorados}=resultado;
+  if(!equipamentos.length)
+   throw new Error(inativosIgnorados
+    ?`Nenhum equipamento ativo no arquivo (${inativosIgnorados} inativo(s) ignorado(s)).`
+    :"Nenhum equipamento encontrado no arquivo.");
+  const resumo=resumoImportacao(equipamentos,inativosIgnorados);
+  if(S.equipamentos.length&&!confirm(`Importar esta base?\n${resumo}\n\nIsso substitui a base atual e reinicia as marcações.`))return;
+  S.equipamentos=equipamentos; S.achados=[]; salvar(); render();
+  alert(`✅ Base importada e separada em equipamento, modelo, fabricante e setor:\n${resumo}`);
+  document.querySelector('[data-aba="conf"]').click();
+ }catch(e){alert("Erro na importação: "+e.message);}
+}
+$("#arqBase").addEventListener("change",ev=>{if(ev.target.files[0])importarBase(ev.target.files[0]);ev.target.value="";});
+// ---------- Importação de ordens de serviço em aberto ----------
+// Planilha exportada do sistema de gestão, com cabeçalhos variados. O
+// aplicativo reconhece as colunas de forma tolerante (com/sem acento,
+// nomes diferentes), casa cada OS com o equipamento pela TAG normalizada
+// e mostra o resumo antes de gravar. Reimportar substitui só a lista de
+// OS — base, marcações e vínculos QR não são tocados.
+function dataAberturaISO(valor){
+ const v=String(valor??"").trim(); if(!v)return "";
+ // Data do Excel como número de série (ex.: 45200).
+ if(/^\d+(\.\d+)?$/.test(v)){
+  const n=parseFloat(v);
+  if(n>20000&&n<80000){
+   const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);
+   return d.toISOString().slice(0,10);}
+  return "";}
+ let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); // 2026-12-21 ...
+ if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+ m=v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/); // 21/12/2026 08:00
+ if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ m=v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2})(?!\d)/); // 21/12/26
+ if(m)return `20${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ return ""; // sem data reconhecível: não inventa idade
+}
+function linhasParaOrdens(linhas){
+ if(!linhas||linhas.length<2)throw new Error("Arquivo sem linhas de dados.");
+ const achar=(cab,opcoes)=>cab.findIndex(c=>opcoes.includes(c));
+ const acharContem=(cab,trechos,excluir=[])=>cab.findIndex(c=>
+  trechos.some(t=>c.includes(t))&&!excluir.some(x=>c.includes(x)));
+ const colunas=cab=>{
+  let iNumero=achar(cab,["os","nos","ndaos","numerodaos","numeroos","ordemdeservico",
+   "nordemdeservico","numerodaordem","codigoos","idos","numeroordem","nroos"]);
+  if(iNumero<0)iNumero=acharContem(cab,["ordemdeservico","numerodaos"],["chamado"]);
+  let iTag=achar(cab,["tag","etiqueta","tagequipamento","codigoequipamento","tagdoequipamento"]);
+  if(iTag<0)iTag=acharContem(cab,["tag"]);
+  // "Tipo de Manutenção" (corretiva/preventiva) vale mais que "Tipo" solto,
+  // que em algumas exportações é código interno (ex.: INT/EXT).
+  let iTipo=achar(cab,["tipodemanutencao","tipomanutencao","tipodaos","tipoos",
+   "natureza","tipodeservico","servico"]);
+  if(iTipo<0)iTipo=achar(cab,["tipo"]);
+  let iAbertura=achar(cab,["abertura","datadeabertura","dataabertura",
+   "datahoraabertura","criadoem","datacriacao","dataos","data"]);
+  if(iAbertura<0)iAbertura=acharContem(cab,["abertura"],["fechamento"]);
+  let iSituacao=achar(cab,["situacaodaos","situacao","statusdaos","status","estado"]);
+  if(iSituacao<0)iSituacao=acharContem(cab,["situacao","status"]);
+  const iPrioridade=achar(cab,["prioridade","urgencia","prioridadedaos"]);
+  const iSetor=achar(cab,["setor","local","unidade","departamento","setordaos","setoros"]);
+  return {iNumero,iTag,iTipo,iAbertura,iSituacao,iPrioridade,iSetor};
+ };
+ // O cabeçalho pode não estar na primeira linha (títulos da exportação).
+ let cabecalho=-1,cols=null;
+ for(let i=0;i<Math.min(linhas.length,10);i++){
+  const c=colunas((linhas[i]||[]).map(norm));
+  if(c.iNumero>=0&&c.iTag>=0){cabecalho=i;cols=c;break;}
+ }
+ if(cabecalho<0)
+  throw new Error("Não reconheci esta planilha como ordens de serviço: não encontrei as colunas de número da OS e TAG do equipamento. Confira a exportação ou baixe o modelo CSV de OS. Nada foi importado.");
+ const cel=(l,i)=>i>=0?String(l[i]??"").trim():"";
+ const fechada=v=>/fechad|concluid|cancelad|encerrad|finalizad|baixad/.test(norm(v));
+ const ordens=[];const vistos=new Set();
+ let fechadasIgnoradas=0,duplicadas=0;
+ for(const l of linhas.slice(cabecalho+1)){
+  if(!l.some(c=>String(c??"").trim()))continue;
+  const numero=cel(l,cols.iNumero),tag=normalizarTag(cel(l,cols.iTag));
+  if(!numero&&!tag)continue;
+  const situacao=cel(l,cols.iSituacao);
+  if(fechada(situacao)){fechadasIgnoradas++;continue;}
+  const chave=norm(numero)+"|"+norm(tag);
+  if(numero&&vistos.has(chave)){duplicadas++;continue;}
+  vistos.add(chave);
+  ordens.push({numero,tag,tipo:cel(l,cols.iTipo),
+   abertura:dataAberturaISO(cel(l,cols.iAbertura)),
+   situacao,prioridade:cel(l,cols.iPrioridade),setor:cel(l,cols.iSetor)});
+ }
+ return {ordens,fechadasIgnoradas,duplicadas};
+}
+function resumoOrdens(ordens,fechadasIgnoradas,duplicadas){
+ const tagsBase=new Set(S.equipamentos.map(e=>norm(e.tag)));
+ const casadas=ordens.filter(o=>o.tag&&tagsBase.has(norm(o.tag)));
+ const equipComOS=new Set(casadas.map(o=>norm(o.tag))).size;
+ let r=`${ordens.length} OS em aberto · ${casadas.length} relacionada(s) a ${equipComOS} equipamento(s) da base · ${ordens.length-casadas.length} sem equipamento correspondente na base atual.`;
+ if(!S.equipamentos.length)
+  r+="\nNenhuma base de equipamentos importada ainda: as OS ficam guardadas e passam a aparecer quando a base for importada.";
+ if(fechadasIgnoradas)
+  r+=`\n${fechadasIgnoradas} OS fechada(s)/concluída(s)/cancelada(s) foram ignoradas (só entram as em aberto).`;
+ if(duplicadas)r+=`\n${duplicadas} OS duplicada(s) foram ignoradas.`;
+ return r;
+}
+async function importarOrdens(arq){
+ try{
+  let resultado;
+  if(/\.xlsx?$/i.test(arq.name)){
+   if(typeof XLSX==="undefined")throw new Error("Leitor de XLSX não carregou (sem internet?). Salve como CSV e importe o CSV.");
+   const wb=XLSX.read(await arq.arrayBuffer(),{cellDates:true});
+   const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true})
+    .map(l=>l.map(c=>c instanceof Date
+     ?`${c.getFullYear()}-${String(c.getMonth()+1).padStart(2,"0")}-${String(c.getDate()).padStart(2,"0")}`
+     :String(c??"").trim()));
+   resultado=linhasParaOrdens(linhas);
+  }else resultado=linhasParaOrdens(parseCSV(await arq.text()));
+  const {ordens,fechadasIgnoradas,duplicadas}=resultado;
+  if(!ordens.length)
+   throw new Error(fechadasIgnoradas
+    ?`Nenhuma OS em aberto no arquivo (${fechadasIgnoradas} fechada(s)/concluída(s) ignorada(s)). Nada foi importado.`
+    :"Nenhuma ordem de serviço encontrada no arquivo. Nada foi importado.");
+  const resumo=resumoOrdens(ordens,fechadasIgnoradas,duplicadas);
+  if(!confirm(`Importar estas ordens de serviço em aberto?\n${resumo}\n\nIsso substitui a lista atual de OS (${S.ordens.length} carregada(s)), sem tocar na base, nas marcações de conferência nem nos vínculos QR.`)){
+   $("#infoOS").textContent="Importação de OS cancelada; a lista atual foi mantida.";
+   return;}
+  S.ordens=ordens; mapaOS=null; salvar(); render();
+  alert(`✅ Ordens de serviço em aberto importadas:\n${resumo}`);
+ }catch(e){alert("Erro na importação de OS: "+e.message);}
+}
+$("#arqOS").addEventListener("change",ev=>{if(ev.target.files[0])importarOrdens(ev.target.files[0]);ev.target.value="";});
+$("#arqQR").addEventListener("change",async ev=>{
+ const arq=ev.target.files[0]; ev.target.value=""; if(!arq)return;
+ try{const linhas=parseCSV(await arq.text()); let n=0;
+  linhas.forEach((l,i)=>{if(i===0&&norm(l[0])==="codigo")return;
+   if(l[0]&&l[1]){S.qrMap[String(l[0]).trim()]=normalizarTag(l[1]);n++;}});
+  salvar(); render(); alert(`✅ ${n} vínculo(s) código→TAG importado(s).`);
+ }catch(e){alert("Erro: "+e.message);}
+});
+// ---------- Importação do PDF de etiquetas (código QR → TAG) ----------
+// O PDF exportado do sistema de gestão traz a TAG como texto e o QR Code como
+// desenho, etiqueta a etiqueta. Lemos o texto com posição, renderizamos a
+// página e decodificamos o QR de cada etiqueta num recorte ao redor da sua
+// TAG, relacionando código e TAG automaticamente — sem precisar de CSV.
+function tagsDoTextoPDF(itens,viewport,escala){
+ const palavras=itens.filter(i=>i.str&&i.str.trim()).map(i=>{
+  const tx=pdfjsLib.Util.transform(viewport.transform,i.transform);
+  return {str:i.str,x:tx[4],y:tx[5],w:(i.width||0)*escala,h:Math.abs(i.height||10)*escala};});
+ palavras.sort((a,b)=>a.y-b.y||a.x-b.x);
+ const linhas=[];
+ for(const p of palavras){
+  let linha=linhas.find(l=>Math.abs(l.y-p.y)<Math.max(4,p.h*0.6));
+  if(!linha){linha={y:p.y,itens:[]};linhas.push(linha);}
+  linha.itens.push(p);}
+ const segmentos=[];
+ for(const linha of linhas){
+  linha.itens.sort((a,b)=>a.x-b.x);
+  let seg=[];
+  const fecharSeg=()=>{if(seg.length)segmentos.push({y:linha.y,itens:seg});seg=[];};
+  for(const item of linha.itens){
+   const ant=seg[seg.length-1];
+   // Lacuna grande na mesma linha = outra etiqueta ao lado.
+   if(ant&&item.x-(ant.x+ant.w)>30*escala)fecharSeg();
+   seg.push(item);}
+  fecharSeg();}
+ const coletar=padrao=>{
+  const tags=[];
+  for(const seg of segmentos){
+   const bruto=seg.itens.map(i=>i.str).join(" ");
+   const semEspacos=bruto.replace(/\s+/g,"").toUpperCase();
+   for(const t of semEspacos.match(padrao)||[]){
+    if(t.length>=5&&/\d/.test(t)&&/[A-Z]/.test(t))
+     tags.push({tag:t,x:seg.itens[0].x,y:seg.y,
+      xMax:seg.itens[seg.itens.length-1].x+seg.itens[seg.itens.length-1].w});}}
+  return tags;};
+ // TAG típica tem hífens (ex.: ABC-1DE-F23-001). Se a página não tiver
+ // nenhuma assim, tenta códigos alfanuméricos únicos como reserva.
+ const comHifen=coletar(/[A-Z0-9]+(?:-[A-Z0-9]+)+/g);
+ return comHifen.length?comHifen:coletar(/[A-Z0-9]{5,}/g);
+}
+function passoGrade(valores,escala){
+ const unicos=[...new Set(valores.map(v=>Math.round(v)))].sort((a,b)=>a-b);
+ const diferencas=[];
+ for(let i=1;i<unicos.length;i++)
+  if(unicos[i]-unicos[i-1]>8*escala)diferencas.push(unicos[i]-unicos[i-1]);
+ diferencas.sort((a,b)=>a-b);
+ return diferencas.length?diferencas[Math.floor(diferencas.length/2)]:null;
+}
+function decodificarRecorte(ctx,viewport,x0,y0,x1,y1){
+ x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));
+ x1=Math.min(viewport.width,Math.ceil(x1));y1=Math.min(viewport.height,Math.ceil(y1));
+ if(x1-x0<40||y1-y0<40)return null;
+ const img=ctx.getImageData(x0,y0,x1-x0,y1-y0);
+ const achado=jsQR(img.data,img.width,img.height);
+ if(!achado||!achado.data)return null;
+ const loc=achado.location;
+ const cx=x0+(loc.topLeftCorner.x+loc.topRightCorner.x+loc.bottomLeftCorner.x+loc.bottomRightCorner.x)/4;
+ const cy=y0+(loc.topLeftCorner.y+loc.topRightCorner.y+loc.bottomLeftCorner.y+loc.bottomRightCorner.y)/4;
+ return {codigo:String(achado.data).trim(),cx,cy};
+}
+async function extrairVinculosPDF(arq,aoProgresso){
+ if(typeof pdfjsLib==="undefined")
+  throw new Error("Leitor de PDF não carregou (é preciso internet na primeira abertura). Conecte-se, reabra o aplicativo e tente de novo — ou importe o CSV Código;TAG.");
+ if(typeof jsQR==="undefined")
+  throw new Error("Leitor de QR Code não carregou (é preciso internet na primeira abertura). Conecte-se, reabra o aplicativo e tente de novo.");
+ pdfjsLib.GlobalWorkerOptions.workerSrc=
+  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+ const doc=await pdfjsLib.getDocument({data:await arq.arrayBuffer()}).promise;
+ const vinculos={}; let tagsLidas=0,semQR=0,conflitos=0;
+ const totalPaginas=doc.numPages;
+ try{
+  for(let numPagina=1;numPagina<=doc.numPages;numPagina++){
+   aoProgresso(`Lendo página ${numPagina} de ${doc.numPages}… vínculos encontrados: ${Object.keys(vinculos).length}`);
+   await new Promise(r=>setTimeout(r,0)); // deixa o progresso aparecer
+   const pagina=await doc.getPage(numPagina);
+   const base=pagina.getViewport({scale:1});
+   const escala=Math.max(1,Math.min(2.5,1700/base.width,2400/base.height));
+   const texto=await pagina.getTextContent();
+   const processarPagina=async(escalaRender,somenteTags)=>{
+   const viewport=pagina.getViewport({scale:escalaRender});
+   let tags=tagsDoTextoPDF(texto.items,viewport,escalaRender);
+   if(somenteTags)tags=tags.filter(t=>somenteTags.has(t.tag));
+   const resultados=new Map();
+   if(tags.length){
+    const canvas=document.createElement("canvas");
+    canvas.width=viewport.width;canvas.height=viewport.height;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    await pagina.render({canvasContext:ctx,viewport}).promise;
+    const passoX=passoGrade(tags.map(t=>t.x),escalaRender)||viewport.width;
+    const passoY=passoGrade(tags.map(t=>t.y),escalaRender)||viewport.height/2;
+    // Recortes ao redor da TAG, do mais comum ao alternativo. Só aceita a
+    // decodificação se o QR estiver mais perto desta TAG do que de outra,
+    // para nunca relacionar o código da etiqueta vizinha.
+    const recortes=t=>{
+     const cx=(t.x+t.xMax)/2;
+     if(tags.length===1)return [[0,0,viewport.width,viewport.height]];
+     return [
+      [t.x-passoX*0.08,t.y-passoY*0.62,t.x+passoX*0.97,t.y+passoY*0.18],
+      [cx-passoX*0.5,t.y-passoY*0.85,cx+passoX*0.5,t.y+passoY*0.15],
+      [t.xMax+passoX*0.08-passoX*1.05,t.y-passoY*0.62,t.xMax+passoX*0.08,t.y+passoY*0.18],
+      [t.x-passoX*0.08,t.y-passoY*0.1,t.x+passoX*0.97,t.y+passoY*0.9]];
+    };
+    for(const t of tags){
+     let codigo=null;
+     for(const [x0,y0,x1,y1] of recortes(t)){
+      const achado=decodificarRecorte(ctx,viewport,x0,y0,x1,y1);
+      if(!achado)continue;
+      const distMinha=Math.hypot(achado.cx-(t.x+t.xMax)/2,achado.cy-t.y);
+      const maisPertoDeOutra=tags.some(o=>o!==t&&
+       Math.hypot(achado.cx-(o.x+o.xMax)/2,achado.cy-o.y)<distMinha-4*escalaRender);
+      if(!maisPertoDeOutra){codigo=achado.codigo;break;}
+     }
+     resultados.set(t.tag,codigo);
+    }
+    canvas.width=0;canvas.height=0; // libera a memória da página
+   }
+   return {tags,resultados};
+   };
+   const primeira=await processarPagina(escala,null);
+   tagsLidas+=primeira.tags.length;
+   let resultados=primeira.resultados;
+   const faltantes=new Set([...resultados].filter(([,c])=>!c).map(([t])=>t));
+   if(faltantes.size&&escala<4){
+    // QR pequeno demais nesta resolução: tenta de novo maior, só nas que faltaram.
+    const segunda=await processarPagina(Math.min(4,escala*1.6),faltantes);
+    for(const [tag,codigo] of segunda.resultados)
+     if(codigo)resultados.set(tag,codigo);
+   }
+   for(const [tag,codigo] of resultados){
+    if(!codigo){semQR++;continue;}
+    if(vinculos[codigo]&&vinculos[codigo]!==tag)conflitos++;
+    else vinculos[codigo]=tag;
+   }
+   pagina.cleanup();
+  }
+ }finally{await doc.destroy().catch(()=>{});}
+ return {vinculos,paginas:totalPaginas,tagsLidas,semQR,conflitos};
+}
+let importandoPDF=false;
+async function importarPDFEtiquetas(arq){
+ if(importandoPDF)return;
+ importandoPDF=true;
+ const info=$("#infoPDF");
+ try{
+  const {vinculos,paginas,tagsLidas,semQR,conflitos}=
+   await extrairVinculosPDF(arq,msg=>{info.textContent="⏳ "+msg;});
+  const total=Object.keys(vinculos).length;
+  if(!total){
+   info.textContent="";
+   alert("Não reconheci etiquetas neste PDF: nenhum vínculo código→TAG foi encontrado e nada foi importado.\n\nConfira se é o PDF de etiquetas exportado do sistema de gestão, com a TAG em texto e o QR Code em cada etiqueta. Você ainda pode importar o CSV de 2 colunas Código;TAG.");
+   return;
+  }
+  const tagsBase=new Set(S.equipamentos.map(e=>norm(e.tag)));
+  const casam=Object.values(vinculos).filter(t=>tagsBase.has(norm(t))).length;
+  let resumo=`Encontrei ${total} vínculo(s) código→TAG em ${paginas} página(s) do PDF (${tagsLidas} etiqueta(s) com TAG legível).`;
+  resumo+=S.equipamentos.length
+   ?`\n${casam} casam com a base importada (${S.equipamentos.length} equipamentos); ${total-casam} não casam com a base atual.`
+   :"\nNenhuma base de equipamentos importada ainda para conferir os vínculos.";
+  if(semQR)resumo+=`\n${semQR} etiqueta(s) não tiveram o QR Code decodificado e ficaram de fora.`;
+  if(conflitos)resumo+=`\n${conflitos} código(s) repetido(s) com TAG diferente foram ignorados por segurança.`;
+  resumo+="\n\nSalvar esses vínculos neste aparelho?";
+  if(confirm(resumo)){
+   Object.assign(S.qrMap,vinculos);salvar();render();
+   info.textContent=`✅ ${total} vínculo(s) importado(s) do PDF de etiquetas.`;
+   alert(`✅ ${total} vínculo(s) código→TAG importado(s) do PDF.`);
+  }else info.textContent="Importação do PDF cancelada; nenhum vínculo foi salvo.";
+ }catch(e){
+  info.textContent="";
+  const msg=e&&e.name==="PasswordException"
+   ?"Este PDF está protegido por senha. Exporte-o sem senha e tente de novo."
+   :"Erro ao ler o PDF: "+(e&&e.message?e.message:e)+"\nNenhum vínculo foi importado.";
+  alert(msg);
+ }finally{importandoPDF=false;}
+}
+$("#arqPDF").addEventListener("change",ev=>{
+ const arq=ev.target.files[0];ev.target.value="";
+ if(arq)importarPDFEtiquetas(arq);});
+const MODELO="TAG;Equipamento;Modelo;Fabricante;Setor;Nº Série;Patrimônio\nTAG-001;Monitor multiparamétrico;X100;Fabricante exemplo;UTI Adulto;SN-1001;PAT-5001\nTAG-002;Bomba de infusão;Y200;Fabricante exemplo;UTI Adulto;SN-1002;PAT-5002\nTAG-003;Ventilador pulmonar;Z300;Fabricante exemplo;Centro Cirúrgico;SN-1003;PAT-5003\n";
+function baixar(nome,conteudo,tipo){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+// Entrega com retorno na tela: no iPhone o download automático falha em silêncio,
+// então mostra "Relatório gerado" e oferece o compartilhamento do aparelho.
+async function entregarArquivo(nome,conteudo,tipo){
+ const arquivo=new File([conteudo],nome,{type:tipo});
+ const kb=Math.max(1,Math.round(arquivo.size/1024));
+ const podeCompartilhar=!!(navigator.canShare&&navigator.canShare({files:[arquivo]}));
+ $("#folhaRelatorio").innerHTML=`<button class="fechar" data-fechar="ovRelatorio">✕</button>
+  <h2>✅ Relatório gerado</h2>
+  <p><strong>${esc(nome)}</strong> (${kb} KB)</p>
+  <p class="dica">Salve em Arquivos ou envie por WhatsApp/e-mail pelo compartilhamento do aparelho.</p>
+  ${podeCompartilhar?'<button id="rCompartilhar">📤 Salvar ou compartilhar</button>':""}
+  <button class="sec" id="rBaixar">⬇️ Baixar arquivo</button>
+  <button class="sec" id="rFechar">Fechar</button>`;
+ $("#ovRelatorio").classList.add("aberto"); ligarFechar();
+ const compartilhar=async()=>{try{await navigator.share({files:[arquivo],title:nome});}catch(e){/* folha fechada: painel continua disponível */}};
+ if(podeCompartilhar){$("#rCompartilhar").onclick=compartilhar; compartilhar();}
+ $("#rBaixar").onclick=()=>baixar(nome,conteudo,tipo);
+ $("#rFechar").onclick=()=>fechar("ovRelatorio");
+}
+$("#btnModelo").onclick=()=>baixar("modelo-importacao.csv","\uFEFF"+MODELO,"text/csv;charset=utf-8");
+const MODELO_OS="Nº da OS;TAG;Tipo;Data de abertura;Situação;Prioridade;Setor\n1001;TAG-001;Corretiva;01/12/2026;Pendente;Urgente;UTI Adulto\n1002;TAG-002;Preventiva;10/12/2026;Aberta;Pouco urgente;UTI Adulto\n1003;TAG-003;Calibração;15/12/2026;Pendente;Urgente;Centro Cirúrgico\n";
+$("#btnModeloOS").onclick=()=>baixar("modelo-importacao-os.csv","\uFEFF"+MODELO_OS,"text/csv;charset=utf-8");
+$("#btnDemo").onclick=()=>{
+ if(S.equipamentos.length&&!confirm("Carregar dados de demonstração? Isso substitui a base atual."))return;
+ const setores=["UTI Adulto","Centro Cirúrgico","Enfermaria","Pronto Atendimento"];
+ const tipos=["Monitor multiparamétrico","Bomba de infusão","Ventilador pulmonar","Oxímetro de pulso","Cardioversor","Cama hospitalar elétrica"];
+ S.equipamentos=[]; let n=0;
+ setores.forEach(setor=>tipos.forEach(tipo=>{n++;
+  S.equipamentos.push({id:uid(),tag:"DEMO-"+String(n).padStart(3,"0"),nome:tipo+" (demonstração)",modelo:"X"+(100+n),fabricante:"Fabricante exemplo",setor,
+   serie:"SN-DEMO-"+(1000+n),patrimonio:"PAT-DEMO-"+(5000+n),status:"pendente",funcionamento:"",local:"",obs:"",
+   semTag:false,semPreventiva:false,semCalibracao:false,semTSE:false});}));
+ S.achados=[]; S.ordens=[]; mapaOS=null; salvar(); render();
+ document.querySelector('[data-aba="conf"]').click();
+};
+$("#btnLimpar").onclick=()=>{if(confirm("Apagar base, marcações, registros de fora do setor, vínculos e ordens de serviço deste aparelho?")){
+ S={equipamentos:[],achados:[],qrMap:{},ordens:[]}; mapaOS=null; salvar(); render();}};
+// ---------- Exportação ----------
+function linhasRelatorio(){
+ const vinc=new Map(S.achados.filter(a=>a.vinculoId).map(a=>[a.vinculoId,a]));
+ return S.equipamentos.map(e=>{const a=vinc.get(e.id);const st=statusEfetivo(e);
+  const pend=Object.assign({},e,a||{});
+  return {tag:e.tag,nome:e.nome,modelo:e.modelo||"",fabricante:e.fabricante||"",setor:e.setor,serie:e.serie,patrimonio:e.patrimonio,
+   status:st==="existe"?rotuloAchado(a&&a.setorAchado):ROTULO[st],
+   setorAchado:a?a.setorAchado||"":"",funcionamento:e.funcionamento||"",local:e.local||"",
+   semTag:pend.semTag?"Sim":"Não",semPreventiva:pend.semPreventiva?"Sim":"Não",
+   semCalibracao:pend.semCalibracao?"Sim":"Não",semTSE:pend.semTSE?"Sim":"Não",
+   ordens:ordensDoEquipamento(e).map(o=>rotuloOS(o)+(o.situacao?` (${o.situacao})`:"")).join("; "),
+   qtdOS:ordensDoEquipamento(e).length,
+   obs:e.obs||(a?a.obs||"":"")};});
+}
+$("#btnExcel").onclick=()=>{
+ if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
+ const cab=["TAG","Equipamento","Modelo","Fabricante","Setor de cadastro","Nº Série","Patrimônio","Status","Setor onde foi encontrado","Funcionamento","Local exato","Sem tag","Sem preventiva","Sem calibração","Sem TSE","OS em aberto","Observações"];
+ const cel=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ let csv=cab.map(cel).join(";")+"\n"+linhasRelatorio().map(r=>
+  [r.tag,r.nome,r.modelo,r.fabricante,r.setor,r.serie,r.patrimonio,r.status,r.setorAchado,r.funcionamento,r.local,r.semTag,r.semPreventiva,r.semCalibracao,r.semTSE,r.ordens,r.obs].map(cel).join(";")).join("\n");
+ if(S.achados.length){
+  const cabA=["TAG","Equipamento","Setor de origem","Setor onde foi encontrado","Nº Série","Patrimônio","Situação","Sem tag","Sem preventiva","Sem calibração","Sem TSE","Observações"];
+  const setoresAchado=[...new Set(S.achados.map(a=>a.setorAchado||"Sem setor informado"))].sort();
+  csv+="\n\nEquipamentos de outro setor encontrados, por setor onde foram encontrados";
+  setoresAchado.forEach(st=>{
+   const doSetor=S.achados.filter(a=>(a.setorAchado||"Sem setor informado")===st);
+   csv+=`\n\nEncontrados em: ${st} (${doSetor.length})\n`+cabA.map(cel).join(";")+"\n"+
+    doSetor.map(a=>{const v=S.equipamentos.find(e=>e.id===a.vinculoId);
+     return [a.tag||(v&&v.tag)||"",a.nome||(v&&v.nome)||"",v?v.setor||"":"",a.setorAchado||"",a.serie||(v&&v.serie)||"",a.patrimonio||(v&&v.patrimonio)||"",
+      v?rotuloAchado(a.setorAchado):"Sem vínculo com o cadastro",a.semTag?"Sim":"Não",a.semPreventiva?"Sim":"Não",a.semCalibracao?"Sim":"Não",a.semTSE?"Sim":"Não",a.obs||""].map(cel).join(";");}).join("\n");
+  });
+ }
+ const semVinc=S.achados.filter(a=>!a.vinculoId);
+ if(semVinc.length){csv+="\n\nEquipamentos encontrados de outros setores (sem vínculo)\n"+cab.map(cel).join(";")+"\n"+
+  semVinc.map(a=>[a.tag,a.nome,"","","",a.serie,a.patrimonio,"Sem vínculo com o cadastro",a.setorAchado,"","",
+   a.semTag?"Sim":"Não",a.semPreventiva?"Sim":"Não",a.semCalibracao?"Sim":"Não",a.semTSE?"Sim":"Não","",a.obs].map(cel).join(";")).join("\n");}
+ entregarArquivo("inventmed-inventario.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+};
+$("#btnPDF").onclick=()=>{
+ if(!S.equipamentos.length)return alert("Nada para exportar — carregue equipamentos primeiro.");
+ const rel=linhasRelatorio(), total=rel.length;
+ const conf=rel.filter(r=>r.status!=="Pendente").length;
+ const setores=[...new Set(rel.map(r=>r.setor||"Sem setor"))].sort();
+ const pendentes=rel.filter(r=>[r.semTag,r.semPreventiva,r.semCalibracao,r.semTSE].includes("Sim"));
+ const existe=rel.filter(r=>r.status.startsWith("Encontrado em "));
+ const comOS=rel.filter(r=>r.qtdOS>0);
+ const tabelaOS=linhas=>`<table><tr><th>TAG</th><th>Equipamento</th><th>Setor de cadastro</th><th>Status</th><th>OS em aberto</th></tr>${
+  linhas.map(r=>`<tr><td>${esc(r.tag)}</td><td>${esc([r.nome,r.modelo].filter(Boolean).join(" "))}${r.fabricante?` (${esc(r.fabricante)})`:""}</td><td>${esc(r.setor||"—")}</td><td>${esc(r.status)}</td><td>${esc(r.ordens)}</td></tr>`).join("")}</table>`;
+ const tabela=linhas=>`<table><tr><th>TAG</th><th>Equipamento</th><th>Status</th><th>Encontrado em</th><th>Sem tag</th><th>Sem prev.</th><th>Sem calib.</th><th>Sem TSE</th></tr>${
+  linhas.map(r=>`<tr><td>${esc(r.tag)}</td><td>${esc([r.nome,r.modelo].filter(Boolean).join(" "))}${r.fabricante?` (${esc(r.fabricante)})`:""}</td><td>${esc(r.status)}</td><td>${esc(r.setorAchado||"—")}</td><td>${r.semTag}</td><td>${r.semPreventiva}</td><td>${r.semCalibracao}</td><td>${r.semTSE}</td></tr>`).join("")}</table>`;
+ const achadosPDF=S.achados.map(a=>{const v=S.equipamentos.find(e=>e.id===a.vinculoId);
+  return {tag:a.tag||(v&&v.tag)||"",nome:a.nome||(v&&v.nome)||"",origem:v?v.setor||"—":"sem vínculo",
+   setorAchado:a.setorAchado||"Sem setor informado",situacao:v?rotuloAchado(a.setorAchado):"Sem vínculo com o cadastro",
+   semTag:a.semTag?"Sim":"Não",semPreventiva:a.semPreventiva?"Sim":"Não",semCalibracao:a.semCalibracao?"Sim":"Não",semTSE:a.semTSE?"Sim":"Não"};});
+ const setoresAchadoPDF=[...new Set(achadosPDF.map(a=>a.setorAchado))].sort();
+ const tabelaAchados=linhas=>`<table><tr><th>TAG</th><th>Equipamento</th><th>Setor de origem</th><th>Encontrado em</th><th>Situação</th><th>Sem tag</th><th>Sem prev.</th><th>Sem calib.</th><th>Sem TSE</th></tr>${
+  linhas.map(r=>`<tr><td>${esc(r.tag)}</td><td>${esc(r.nome)}</td><td>${esc(r.origem)}</td><td>${esc(r.setorAchado)}</td><td>${esc(r.situacao)}</td><td>${r.semTag}</td><td>${r.semPreventiva}</td><td>${r.semCalibracao}</td><td>${r.semTSE}</td></tr>`).join("")}</table>`;
+ const w=window.open("","_blank");
+ if(!w)return alert("Permita pop-ups para gerar o PDF.");
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>InventMed — Conferência de Inventário</title>
+ <style>body{font-family:system-ui,sans-serif;color:#17323a;margin:28px}h1{color:#0b5563;font-size:20px}h2{color:#0b5563;font-size:16px;margin-top:26px}
+ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #c9d8db;padding:5px;text-align:left}th{background:#e2eef0}
+ footer{margin-top:30px;font-size:11px;color:#5c737a}</style></head><body>
+ <h1>InventMed — Conferência de Inventário de Equipamentos Médico-Hospitalares</h1>
+ <p>Gerado em ${new Date().toLocaleString("pt-BR")} · ${conf} de ${total} conferidos (${total?Math.round(conf/total*100):0}%)</p>
+ <h2>Progresso por setor</h2><table><tr><th>Setor</th><th>Conferidos</th><th>Total</th></tr>
+ ${setores.map(st=>{const d=rel.filter(r=>(r.setor||"Sem setor")===st);
+  return `<tr><td>${esc(st)}</td><td>${d.filter(r=>r.status!=="Pendente").length}</td><td>${d.length}</td></tr>`;}).join("")}</table>
+ <h2>Equipamentos com pendência (${pendentes.length})</h2>${pendentes.length?tabela(pendentes):"<p>Nenhuma pendência registrada.</p>"}
+ <h2>Equipamentos com OS em aberto (${comOS.length})</h2>${comOS.length?tabelaOS(comOS):"<p>Nenhuma OS em aberto relacionada à base.</p>"}
+ <h2>Encontrados em outro setor — por setor de origem</h2>
+ ${existe.length?setores.filter(st=>existe.some(r=>(r.setor||"Sem setor")===st)).map(st=>
+  `<h3>${esc(st)} (${existe.filter(r=>(r.setor||"Sem setor")===st).length})</h3>`+
+  tabela(existe.filter(r=>(r.setor||"Sem setor")===st))).join(""):"<p>Nenhum.</p>"}
+ <h2>Equipamentos de outro setor encontrados, por setor onde foram encontrados</h2>
+ ${achadosPDF.length?setoresAchadoPDF.map(st=>
+  `<h3>Encontrados em ${esc(st)} (${achadosPDF.filter(a=>a.setorAchado===st).length})</h3>`+
+  tabelaAchados(achadosPDF.filter(a=>a.setorAchado===st))).join(""):"<p>Nenhum.</p>"}
+ <h2>Todos os equipamentos</h2>${tabela(rel)}
+ <footer><div class="rotulo">Ideia e desenvolvimento</div><div class="nome">Diogo Oliveira dos Santos</div><div class="cargo">Engenheiro Mecatrônico</div></footer>
+ <script>window.onload=()=>window.print()<\/script></body></html>`);
+ w.document.close();
+};
+// ---------- QR Code ----------
+let stream=null, rafQR=null;
+function resolverCodigo(codigoBruto){
+ const codigo=String(codigoBruto||"").trim(); if(!codigo)return;
+ const tag=S.qrMap[codigo]||codigo;
+ const e=S.equipamentos.find(x=>norm(x.tag)===norm(tag))||
+         S.equipamentos.find(x=>norm(x.patrimonio)===norm(codigo))||
+         S.equipamentos.find(x=>norm(x.serie)===norm(codigo));
+ fechar("ovQR");
+ if(!e){alert(`Código “${codigo}” não encontrado no cadastro. Nada foi marcado.\nSe for um achado, registre em Fora do Setor.`);return;}
+ // Já foi encontrado (aqui, no cadastro ou em outro setor): avisar e,
+ // havendo setor em foco diferente, perguntar se mudou para cá.
+ if(localJaEncontrado(e)){abrirAvisoJaEncontrado(e,codigo);return;}
+ const setorAtual=$("#fSetor").value;
+ if(setorAtual&&(e.setor||"Sem setor")!==setorAtual){
+  // Achado automático: cria ou atualiza o registro vinculado, sem duplicar em releitura.
+  let achado=S.achados.find(a=>a.vinculoId===e.id)||S.achados.find(a=>!a.vinculoId&&a.tag&&norm(a.tag)===norm(e.tag));
+  const agora=new Date().toISOString();
+  const dados={nome:e.nome,tag:e.tag,serie:e.serie,patrimonio:e.patrimonio,setorAchado:setorAtual,vinculoId:e.id,
+   funcionamento:e.funcionamento||"",local:e.local||"",atualizadoEm:agora};
+  if(achado){if(!achado.registradoEm)dados.registradoEm=agora;Object.assign(achado,dados);}
+  else{achado=Object.assign({id:uid(),obs:"",registradoEm:agora,semTag:false,semPreventiva:false,semCalibracao:false,semTSE:false},dados);S.achados.push(achado);}
+  salvar(); render();
+  alert(`⚠️ Equipamento de outro setor — cadastrado em ${e.setor||"—"}, encontrado em ${setorAtual}.\nEle entrou na lista de equipamentos de outro setor encontrados em ${setorAtual} e não será dado como perdido no setor de origem.`);
+  abrirAchado(achado.id);
+ }else{
+  abrirFicha(e.id,statusEfetivo(e)==="existe"?undefined:"encontrado");
+ }
+}
+$("#btnCodigoManual").onclick=()=>resolverCodigo($("#codigoManual").value);
+$("#codigoManual").addEventListener("keydown",ev=>{if(ev.key==="Enter")resolverCodigo(ev.target.value);});
+function pararCamera(){if(rafQR)cancelAnimationFrame(rafQR);rafQR=null;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+ const v=$("#videoQR"); if(v)v.srcObject=null;}
+$("#btnQR").onclick=async()=>{
+ $("#ovQR").classList.add("aberto"); ligarFechar(); $("#codigoManual").value="";
+ const msg=$("#msgQR"); msg.textContent="Abrindo câmera…";
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  msg.textContent="Câmera indisponível neste navegador/contexto (exige HTTPS). Digite o código abaixo.";return;}
+ try{
+  // Só vídeo, sem microfone: audio:false explícito.
+  const novoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+  // Se o leitor foi fechado enquanto a câmera abria, não deixar a câmera ligada sem tela.
+  if(!$("#ovQR").classList.contains("aberto")){novoStream.getTracks().forEach(t=>t.stop());return;}
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=novoStream;
+  const video=$("#videoQR"); video.srcObject=stream; await video.play();
+  msg.textContent="Aponte para o QR Code…";
+  const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
+  const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const ler=async()=>{
+   if(!stream)return;
+   try{
+    let codigoLido=null;
+    if(detector){const codigos=await detector.detect(video);
+     if(codigos.length)codigoLido=codigos[0].rawValue;}
+    else if(typeof jsQR!=="undefined"&&video.videoWidth){
+     canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+     ctx.drawImage(video,0,0);
+     const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+     const achado=jsQR(img.data,img.width,img.height);
+     if(achado)codigoLido=achado.data;
+    }else msg.textContent="Leitor de QR não carregou (sem internet?). Digite o código abaixo.";
+    if(codigoLido)return resolverCodigo(codigoLido);
+   }catch(e){}
+   rafQR=requestAnimationFrame(ler);
+  };
+  ler();
+ }catch(e){msg.textContent="Não consegui abrir a câmera ("+e.message+"). Verifique a permissão e o HTTPS, ou digite o código abaixo.";}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream){pararCamera();
+ const msg=$("#msgQR"); if(msg)msg.textContent="Câmera pausada. Feche e abra o leitor para ler de novo, ou digite o código abaixo.";}});
+window.addEventListener("pagehide",()=>pararCamera());
+// ---------- Instalação / PWA ----------
+let promptInstalar=null;
+window.addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();promptInstalar=ev;$("#instalar").classList.remove("oculto");});
+$("#btnInstalar").onclick=async()=>{if(!promptInstalar)return;promptInstalar.prompt();
+ await promptInstalar.userChoice; promptInstalar=null; $("#instalar").classList.add("oculto");};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone)$("#iosDica").classList.remove("oculto");
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---------- Seletor de setor (folha própria) ----------
+// Conferido = encontrado no setor + localizado em outro setor.
+function estatisticasSetores(){
+ const vinc=vinculados(), porId=new Map(S.equipamentos.map(e=>[e.id,e]));
+ const mapa=new Map();
+ const garantir=st=>{if(!mapa.has(st))mapa.set(st,{setor:st,total:0,conferidos:0,deOutroAqui:new Set(),desteEmOutro:new Set()});return mapa.get(st);};
+ S.equipamentos.forEach(e=>{
+  const st=e.setor||"Sem setor", g=garantir(st); g.total++;
+  const status=vinc.has(e.id)?"existe":(e.status||"pendente");
+  if(status==="encontrado"||status==="existe")g.conferidos++;
+ });
+ S.achados.forEach(a=>{
+  if(!a.vinculoId||!a.setorAchado)return;
+  const origem=porId.get(a.vinculoId); if(!origem)return;
+  const setorOrigem=origem.setor||"Sem setor";
+  if(a.setorAchado===setorOrigem)return;
+  garantir(a.setorAchado).deOutroAqui.add(a.vinculoId);
+  garantir(setorOrigem).desteEmOutro.add(a.vinculoId);
+ });
+ return [...mapa.values()].filter(g=>g.total>0)
+  .sort((x,y)=>(x.setor==="Sem setor")-(y.setor==="Sem setor")||x.setor.localeCompare(y.setor,"pt-BR"));
+}
+function renderListaSetores(){
+ const q=norm($("#buscaSetor").value), atual=$("#fSetor").value;
+ const stats=estatisticasSetores();
+ const total=S.equipamentos.length, conf=stats.reduce((n,g)=>n+g.conferidos,0);
+ const visiveis=stats.filter(g=>!q||norm(g.setor).includes(q));
+ let h="";
+ if(!q||norm("Todos os setores").includes(q))
+  h+=`<button type="button" class="todos-setores" data-setor=""><span>Todos os setores${atual?"":' <span class="marca" style="color:var(--petroleo2)">✓</span>'}</span><span class="conta">${conf}/${total}</span></button>`;
+ h+=visiveis.map(g=>{
+  const pct=g.total?Math.round(g.conferidos/g.total*100):0;
+  const destaques=[
+   g.deOutroAqui.size?`<span class="destaque-ambar">+${g.deOutroAqui.size} de outro setor aqui</span>`:"",
+   g.desteEmOutro.size?`<span class="destaque-azul">${g.desteEmOutro.size} deste setor em outro</span>`:""
+  ].filter(Boolean).join(" · ");
+  return `<button type="button" class="setor-linha${g.setor===atual?" selecionado":""}" data-setor="${esc(g.setor)}">
+   <div class="setor-nome">${esc(g.setor)}${g.setor===atual?' <span class="marca">✓</span>':""}</div>
+   <div class="setor-meta">${g.conferidos}/${g.total} · ${pct}%${destaques?" · "+destaques:""}</div>
+   <div class="setor-barra"><div style="width:${pct}%"></div></div></button>`;}).join("");
+ if(!visiveis.length)h+='<p class="pequeno" style="padding:14px 6px">Nenhum setor encontrado para essa busca.</p>';
+ if(!total)h='<p class="pequeno" style="padding:14px 6px">Nenhum equipamento carregado — importe a base em Dados ou carregue a demonstração.</p>';
+ $("#listaSetores").innerHTML=h;
+ $$("#listaSetores [data-setor]").forEach(el=>el.onclick=()=>{
+  $("#fSetor").value=el.dataset.setor;
+  aplicarPrefixoAutomaticoSetor(el.dataset.setor);
+  fechar("ovSetor");
+  render();
+ });
+}
+$("#fSetorBtn").onclick=()=>{
+ $("#buscaSetor").value="";
+ renderListaSetores();
+ $("#ovSetor").classList.add("aberto"); ligarFechar();
+};
+$("#buscaSetor").addEventListener("input",renderListaSetores);
+ligarLimparBusca("buscaSetor","limparBuscaSetor");
+// ---------- Modo noturno ----------
+const CHAVE_TEMA="inventmed-tema";
+function aplicarTema(tema){
+ document.documentElement.dataset.tema=tema;
+ const escuro=tema==="escuro";
+ const btn=$("#btnTema");
+ btn.textContent=escuro?"☀️":"🌙";
+ btn.title=escuro?"Modo claro":"Modo noturno";
+ btn.setAttribute("aria-label",escuro?"Ativar modo claro":"Ativar modo noturno");
+ const meta=$("#metaTema"); if(meta)meta.setAttribute("content",escuro?"#07181d":"#0b5563");
+}
+aplicarTema(document.documentElement.dataset.tema==="escuro"?"escuro":"claro");
+$("#btnTema").onclick=()=>{
+ const novo=document.documentElement.dataset.tema==="escuro"?"claro":"escuro";
+ try{localStorage.setItem(CHAVE_TEMA,novo);}catch(e){}
+ aplicarTema(novo);
+};
+if(window.matchMedia){
+ const mq=matchMedia("(prefers-color-scheme: dark)");
+ const seguirSistema=ev=>{let salvo=null;try{salvo=localStorage.getItem(CHAVE_TEMA);}catch(e){}
+  if(salvo!=="claro"&&salvo!=="escuro")aplicarTema(ev.matches?"escuro":"claro");};
+ if(mq.addEventListener)mq.addEventListener("change",seguirSistema);
+}
+render();
+</script>
+</body>
+</html>
