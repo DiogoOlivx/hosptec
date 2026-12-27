@@ -97,6 +97,14 @@ dados reais, salvar uma conferência ou exportar o relatório de
 verdade. Quem já usa o aplicativo e já tem a unidade nomeada não vê
 o guia de novo.
 
+**Tema dia/noite:** o aplicativo abre no tema do horário do aparelho —
+**claro (sol) das 6h às 18h, escuro (lua) das 18h às 6h** — e troca
+sozinho na virada se ficar aberto. No canto da capa há um controle
+deslizante discreto: arraste para a **esquerda** para o tema claro e
+para a **direita** para o escuro, ou simplesmente toque para alternar.
+A escolha manual vale enquanto o aplicativo estiver aberto; na abertura
+seguinte, ele volta a seguir o horário.
+
 **O fluxo de conferência é um só:** escolha o setor e aponte a
 câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio
 (a busca vale para todo o cadastro). Pelo QR, **Encontrado** já vem

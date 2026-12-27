@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="metaTema" content="#0b5563">
-<script>try{var t=localStorage.getItem("inventmed-tema");if(t!=="claro"&&t!=="escuro")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"escuro":"claro";document.documentElement.dataset.tema=t;}catch(e){document.documentElement.dataset.tema="claro";}</script>
+<script>var _h=new Date().getHours();document.documentElement.dataset.tema=(_h>=6&&_h<18)?"claro":"escuro";try{localStorage.removeItem("inventmed-tema");}catch(e){}</script>
 <title>HospTec - InvenTec — Inventário Tecnológico</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -71,8 +71,24 @@ footer:before{content:"";display:block;width:44px;height:2px;background:var(--pe
 @media(max-width:520px){.checks{grid-template-columns:1fr}}
 html[data-tema="escuro"] button.verde{color:#052e1b}
 html[data-tema="escuro"] header{background:linear-gradient(90deg,rgba(2,18,23,.96) 0%,rgba(3,35,43,.82) 50%,rgba(3,35,43,.34) 100%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.16)),url('capa.jpg') center right/cover no-repeat,#07242c}
-#btnTema{position:absolute;top:14px;right:14px;width:42px;height:42px;padding:0;border-radius:50%;background:rgba(4,32,39,.55);color:#fff;font-size:19px;box-shadow:0 1px 6px rgba(0,0,0,.35)}
-header .marca,header h1,header p{padding-right:52px}
+/* Tema dia/noite: controle deslizante sutil — esquerda sol (claro), direita lua (escuro) */
+#btnTema{--p:0;position:absolute;top:16px;right:14px;width:58px;height:30px;padding:0;border-radius:99px;background:transparent;border:1px solid rgba(255,255,255,.45);box-shadow:0 1px 6px rgba(0,0,0,.30),inset 0 1px 3px rgba(0,0,0,.25);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+html[data-tema="escuro"] #btnTema{--p:1}
+#btnTema::before,#btnTema::after{content:"";position:absolute;inset:0;border-radius:99px;pointer-events:none}
+#btnTema::before{background:linear-gradient(90deg,rgba(255,214,120,.85),rgba(140,205,225,.75))}
+#btnTema::after{background:linear-gradient(90deg,rgba(16,52,66,.88),rgba(5,24,36,.92));opacity:var(--p)}
+#btnTema .ponta{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;line-height:1;z-index:1;pointer-events:none}
+#btnTema .ponta-sol{left:7px;opacity:calc(.35 + var(--p)*.65)}
+#btnTema .ponta-lua{right:7px;opacity:calc(1 - var(--p)*.65)}
+#btnTema .botao{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;z-index:2;pointer-events:none;background:color-mix(in srgb,#fff8e6 calc((1 - var(--p))*100%),#1d4353 calc(var(--p)*100%));box-shadow:0 1px 5px rgba(0,0,0,.40);transform:translateX(calc(var(--p)*28px));transition:transform .38s cubic-bezier(.34,1.3,.5,1)}
+#btnTema.arrastando .botao{transition:none}
+#btnTema .botao span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+#btnTema .icone-sol{opacity:calc(1 - var(--p));transform:rotate(calc(var(--p)*120deg)) scale(calc(1 - var(--p)*.35))}
+#btnTema .icone-lua{opacity:var(--p);transform:rotate(calc((1 - var(--p))*-120deg)) scale(calc(.65 + var(--p)*.35))}
+#btnTema:focus-visible{outline:2px solid #9be7ef;outline-offset:3px}
+html.tema-transicao :is(body,header,.card,.item,.folha,input,select,textarea,button,.aba,.unidade-barra){transition:background-color .38s ease,color .38s ease,border-color .38s ease,box-shadow .38s ease}
+@media(prefers-reduced-motion:reduce){#btnTema .botao{transition:none}html.tema-transicao :is(body,header,.card,.item,.folha,input,select,textarea,button,.aba,.unidade-barra){transition:none}}
+header .marca,header h1,header p{padding-right:74px}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .campo-setor{background:var(--campo);color:var(--texto);border:1px solid var(--borda);font-weight:500;justify-content:space-between;min-width:0;text-align:left}
 .campo-setor .rotulo-setor{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -131,7 +147,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </style>
 </head>
 <body>
-<header><button id="btnTema" aria-label="Alternar modo noturno" title="Modo noturno">🌙</button><div class="marca">Inventário Tecnológico</div><h1><span class="hosp">HospTec</span><span class="traco"> - </span>Inven<span class="tec">Tec</span></h1><p>Conferência inteligente de equipamentos médico-hospitalares · funciona offline</p></header>
+<header><button id="btnTema" type="button" role="switch" aria-checked="false" aria-label="Tema escuro. Arraste para a esquerda para o tema claro, com sol; para a direita para o tema escuro, com lua." title="Tema: arraste — esquerda claro ☀, direita escuro 🌙"><span class="ponta ponta-sol" aria-hidden="true">☀️</span><span class="ponta ponta-lua" aria-hidden="true">🌙</span><span class="botao" aria-hidden="true"><span class="icone-sol">☀️</span><span class="icone-lua">🌙</span></span></button><div class="marca">Inventário Tecnológico</div><h1><span class="hosp">HospTec</span><span class="traco"> - </span>Inven<span class="tec">Tec</span></h1><p>Conferência inteligente de equipamentos médico-hospitalares · funciona offline</p></header>
 <main>
 <div id="instalar" class="card oculto"><b>Instale o aplicativo</b><p class="pequeno">Tenha o app na tela inicial, como um aplicativo comum.</p><button id="btnInstalar">📲 Instalar aplicativo</button></div>
 <div id="iosDica" class="card oculto"><b>No iPhone:</b> toque em <b>Compartilhar</b> e depois em <b>“Adicionar à Tela de Início”</b> para instalar.</div>
@@ -2480,29 +2496,100 @@ $("#fSetorBtn").onclick=()=>{
 };
 $("#buscaSetor").addEventListener("input",renderListaSetores);
 ligarLimparBusca("buscaSetor","limparBuscaSetor");
-// ---------- Modo noturno ----------
-const CHAVE_TEMA="inventmed-tema";
-function aplicarTema(tema){
- document.documentElement.dataset.tema=tema;
+// ---------- Tema dia/noite (automático pelo horário; deslizar = manual nesta sessão) ----------
+// Esquerda sol/claro, direita lua/escuro. Ao abrir: 06:00–17:59 claro,
+// 18:00–05:59 escuro. A escolha manual vence enquanto o app estiver aberto;
+// na abertura seguinte, volta a seguir o horário (nada fica guardado).
+let temaTransicaoTimer=null, temaAutoTimer=null, temaManual=false;
+function temaPeloHorario(agora){
+ const h=(agora||new Date()).getHours();
+ return (h>=6&&h<18)?"claro":"escuro";
+}
+function aplicarTema(tema,suave){
+ const raiz=document.documentElement;
+ if(suave&&raiz.dataset.tema!==tema){
+  raiz.classList.add("tema-transicao");
+  clearTimeout(temaTransicaoTimer);
+  temaTransicaoTimer=setTimeout(()=>raiz.classList.remove("tema-transicao"),450);
+ }
+ raiz.dataset.tema=tema;
  const escuro=tema==="escuro";
  const btn=$("#btnTema");
- btn.textContent=escuro?"☀️":"🌙";
- btn.title=escuro?"Modo claro":"Modo noturno";
- btn.setAttribute("aria-label",escuro?"Ativar modo claro":"Ativar modo noturno");
+ btn.setAttribute("aria-checked",escuro?"true":"false");
+ btn.title=escuro?"Tema escuro 🌙 — arraste para a esquerda para clarear":"Tema claro ☀ — arraste para a direita para escurecer";
  const meta=$("#metaTema"); if(meta)meta.setAttribute("content",escuro?"#07181d":"#0b5563");
 }
-aplicarTema(document.documentElement.dataset.tema==="escuro"?"escuro":"claro");
-$("#btnTema").onclick=()=>{
- const novo=document.documentElement.dataset.tema==="escuro"?"claro":"escuro";
- try{localStorage.setItem(CHAVE_TEMA,novo);}catch(e){}
- aplicarTema(novo);
-};
-if(window.matchMedia){
- const mq=matchMedia("(prefers-color-scheme: dark)");
- const seguirSistema=ev=>{let salvo=null;try{salvo=localStorage.getItem(CHAVE_TEMA);}catch(e){}
-  if(salvo!=="claro"&&salvo!=="escuro")aplicarTema(ev.matches?"escuro":"claro");};
- if(mq.addEventListener)mq.addEventListener("change",seguirSistema);
+function definirTema(tema){ // escolha manual: vale nesta sessão, sem guardar
+ temaManual=true;
+ aplicarTema(tema,true);
 }
+function agendarViradaTema(){
+ clearTimeout(temaAutoTimer);
+ const agora=new Date(), virada=new Date(agora);
+ const h=agora.getHours();
+ if(h<6)virada.setHours(6,0,0,0);
+ else if(h<18)virada.setHours(18,0,0,0);
+ else{virada.setDate(virada.getDate()+1);virada.setHours(6,0,0,0);}
+ temaAutoTimer=setTimeout(()=>{
+  if(!temaManual)aplicarTema(temaPeloHorario(),true);
+  agendarViradaTema();
+ },Math.max(50,virada-agora)+50);
+}
+aplicarTema(temaPeloHorario());
+agendarViradaTema();
+// Se o aparelho dormiu ou o app ficou em segundo plano na virada,
+// confere o horário ao voltar (respeitando a escolha manual da sessão).
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"&&!temaManual){
+  aplicarTema(temaPeloHorario(),true);
+  agendarViradaTema();
+ }
+});
+(function(){
+ const btn=$("#btnTema");
+ let arrasto=null, ignorarCliqueAte=0;
+ const posicaoDoPonteiro=ev=>{
+  const r=btn.getBoundingClientRect();
+  const largura=r.width||58, inicio=(r.left||0)+15, curso=Math.max(1,largura-30);
+  return Math.min(1,Math.max(0,(ev.clientX-inicio)/curso));
+ };
+ btn.addEventListener("pointerdown",ev=>{
+  arrasto={id:ev.pointerId,x0:ev.clientX,moveu:false};
+  btn.classList.add("arrastando");
+  try{btn.setPointerCapture(ev.pointerId);}catch(e){}
+ });
+ btn.addEventListener("pointermove",ev=>{
+  if(!arrasto||ev.pointerId!==arrasto.id)return;
+  if(Math.abs(ev.clientX-arrasto.x0)>4&&!arrasto.moveu){arrasto.moveu=true;temaManual=true;}
+  if(!arrasto.moveu)return;
+  const p=posicaoDoPonteiro(ev);
+  btn.style.setProperty("--p",p.toFixed(3));
+  // Prévia ao vivo ao cruzar o meio; confirma a escolha só ao soltar.
+  const previa=p>=.5?"escuro":"claro";
+  if(document.documentElement.dataset.tema!==previa)aplicarTema(previa,true);
+ });
+ const soltar=ev=>{
+  if(!arrasto||ev.pointerId!==arrasto.id)return;
+  const moveu=arrasto.moveu; arrasto=null;
+  btn.classList.remove("arrastando");
+  if(!moveu)return; // toque simples: quem alterna é o clique
+  ignorarCliqueAte=Date.now()+350;
+  const p=posicaoDoPonteiro(ev);
+  btn.style.setProperty("--p",p>=.5?"1":"0");
+  definirTema(p>=.5?"escuro":"claro");
+  setTimeout(()=>btn.style.removeProperty("--p"),420);
+ };
+ btn.addEventListener("pointerup",soltar);
+ btn.addEventListener("pointercancel",soltar);
+ btn.addEventListener("click",()=>{
+  if(Date.now()<ignorarCliqueAte)return;
+  definirTema(document.documentElement.dataset.tema==="escuro"?"claro":"escuro");
+ });
+ btn.addEventListener("keydown",ev=>{
+  if(ev.key==="ArrowLeft"||ev.key==="Home"){ev.preventDefault();definirTema("claro");}
+  else if(ev.key==="ArrowRight"||ev.key==="End"){ev.preventDefault();definirTema("escuro");}
+ });
+})();
 render();
 if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
 // Acesso programático mínimo (testes e suporte), sem expor dados de outras
