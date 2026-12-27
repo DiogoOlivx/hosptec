@@ -72,11 +72,12 @@ a exclusão pede a digitação do nome exato, para nunca apagar a unidade
 errada. Os relatórios Excel/PDF levam o nome da unidade no título e no
 nome do arquivo.
 
-Quem já usava o aplicativo não perde nada: na primeira abertura desta
-versão, o inventário existente vira automaticamente a primeira unidade
-("Unidade 1", renomeável), com base, marcações, achados, etiquetas e OS
-preservados, e uma cópia de segurança do formato antigo fica guardada no
-aparelho.
+Quem já usava o aplicativo não perde nada: o inventário existente vira
+automaticamente a primeira unidade, com base, marcações, achados,
+etiquetas e OS preservados, e uma cópia de segurança do formato antigo
+fica guardada no aparelho. Não há nome padrão: quem ainda não definiu o
+nome da unidade cadastra na abertura, antes de seguir; quem já tem as
+unidades nomeadas continua como está, sem tela nova.
 
 ## Como usar
 
@@ -84,8 +85,8 @@ aparelho.
 aplicativo leva você para **Dados**, com a sequência guiada —
 importar equipamentos, etiquetas QR→TAG e OS pendentes (opcional),
 marcando o que já foi feito — até o botão **Começar a conferência**.
-Dá para pular e explorar. Quem já usa o aplicativo não vê o guia de
-novo.
+O nome da unidade é obrigatório para começar. Quem já usa o aplicativo
+e já tem a unidade nomeada não vê o guia de novo.
 
 **O fluxo de conferência é um só:** escolha o setor e aponte a
 câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio

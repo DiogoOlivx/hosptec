@@ -137,7 +137,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 
 <button type="button" class="unidade-barra" id="btnUnidade" aria-haspopup="dialog" title="Trocar ou gerenciar unidades">
  <span class="icone" aria-hidden="true">🏥</span>
- <span class="textos"><span class="rotulo">Unidade hospitalar</span><span class="nome" id="nomeUnidadeAtiva">Unidade 1</span><span class="meta" id="metaUnidadeAtiva"></span></span>
+ <span class="textos"><span class="rotulo">Unidade hospitalar</span><span class="nome" id="nomeUnidadeAtiva">Cadastrar unidade</span><span class="meta" id="metaUnidadeAtiva"></span></span>
  <span class="trocar">Trocar ▾</span>
 </button>
 <section class="card">
@@ -214,7 +214,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <section id="aba-dados" class="oculto">
  <div id="guiaDados"></div>
  <div class="card"><h3 style="margin-top:0">Unidades hospitalares</h3>
-  <p class="pequeno">Cada unidade tem inventário próprio e isolado: equipamentos, etiquetas QR, ordens de serviço, marcações e relatórios não se misturam. Você está trabalhando em <b id="nomeUnidadeDados">Unidade 1</b>.</p>
+  <p class="pequeno">Cada unidade tem inventário próprio e isolado: equipamentos, etiquetas QR, ordens de serviço, marcações e relatórios não se misturam. Você está trabalhando em <b id="nomeUnidadeDados">—</b>.</p>
   <p class="pequeno" id="infoUnidades" aria-live="polite"></p>
   <button id="btnGerenciarUnidades">🏥 Criar, trocar ou gerenciar unidades</button>
  </div>
@@ -296,7 +296,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 // em que dados = {equipamentos,achados,qrMap,ordens} daquela unidade.
 // S continua sendo a referência aos dados da unidade ativa, então toda a
 // lógica de conferência trabalha só nela. Migração do formato antigo:
-// o inventário existente vira a primeira unidade ("Unidade 1", renomeável)
+// o inventário existente vira a primeira unidade, ainda sem nome — na
+// abertura o aplicativo pede o cadastro do nome (sem nome padrão) —
 // sem apagar nada; antes de converter, o conteúdo antigo é copiado para
 // uma chave de backup datada, que nunca é removida pelo aplicativo.
 function dadosVazios(){return {equipamentos:[],achados:[],qrMap:{},ordens:[],tratativas:{},osTratativas:{},ultimoLocal:{},guia:{}};}
@@ -312,9 +313,12 @@ function normalizarDados(d){
   if(!dados[k]||typeof dados[k]!=="object"||Array.isArray(dados[k]))dados[k]={};});
  return dados;
 }
-function novaUnidade(nome,dados){
- return {id:uid(),nome:String(nome||"Unidade 1").trim()||"Unidade 1",arquivada:false,
-  criadaEm:new Date().toISOString(),dados:normalizarDados(dados)};
+function novaUnidade(nome,dados,nomeConfirmado){
+ // Sem nome padrão: unidade nova ou convertida nasce sem nome e com
+ // nomeConfirmado=false; a abertura pede o cadastro. nomeConfirmado=true
+ // distingue nome escolhido pela pessoa (mesmo que seja "Unidade 1").
+ return {id:uid(),nome:String(nome||"").trim(),nomeConfirmado:!!nomeConfirmado,
+  arquivada:false,criadaEm:new Date().toISOString(),dados:normalizarDados(dados)};
 }
 let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
 (function carregarUnidades(){
@@ -324,9 +328,17 @@ let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
  if(bruto){try{salvo=JSON.parse(bruto);}catch(e){salvo=null;}}
  if(salvo&&salvo.versao===2&&Array.isArray(salvo.unidades)&&salvo.unidades.length){
   estadoUnidades={versao:2,unidadeAtivaId:salvo.unidadeAtivaId||"",
-   unidades:salvo.unidades.map(u=>({id:u.id||uid(),
-    nome:String(u.nome||"Unidade 1").trim()||"Unidade 1",
-    arquivada:!!u.arquivada,criadaEm:u.criadaEm||"",dados:normalizarDados(u.dados)}))};
+   unidades:salvo.unidades.map(u=>{
+    const dados=normalizarDados(u.dados);
+    const nome=String(u.nome||"").trim();
+    // Dados de antes desta marca: nome próprio (ou guia já nomeado) conta
+    // como confirmado; só o "Unidade 1" da conversão automática pede nome.
+    const nomeConfirmado=u.nomeConfirmado===true
+     ||(nome!==""&&nome!=="Unidade 1")||!!dados.guia.unidadeNomeada;
+    if(u.nomeConfirmado===undefined)conversaoPendente=true; // grava a marca
+    return {id:u.id||uid(),nome,nomeConfirmado,
+     arquivada:!!u.arquivada,criadaEm:u.criadaEm||"",dados};
+   })};
  }else if(bruto&&salvo&&typeof salvo==="object"){
   // Formato antigo (um inventário só): backup datado e conversão.
   try{
@@ -336,7 +348,7 @@ let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
    if(localStorage.getItem(chaveBackup)===null)localStorage.setItem(chaveBackup,bruto);
   }catch(e){/* backup é proteção extra; a conversão em si não apaga dados */}
   conversaoPendente=true;
-  const unidade=novaUnidade("Unidade 1",salvo);
+  const unidade=novaUnidade("",salvo,false);
   estadoUnidades={versao:2,unidadeAtivaId:unidade.id,unidades:[unidade]};
  }else{
   if(bruto){ // conteúdo ilegível/inválido: guarda cópia antes de qualquer sobrescrita
@@ -348,7 +360,7 @@ let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
    }catch(e){}
   }
   primeiraAbertura=true; conversaoPendente=true;
-  const unidade=novaUnidade("Unidade 1",dadosVazios());
+  const unidade=novaUnidade("",dadosVazios(),false);
   estadoUnidades={versao:2,unidadeAtivaId:unidade.id,unidades:[unidade]};
  }
  // Garante uma unidade ativa utilizável (não arquivada).
@@ -361,7 +373,7 @@ let estadoUnidades=null, primeiraAbertura=false, conversaoPendente=false;
 })();
 let S=estadoUnidades.unidades.find(u=>u.id===estadoUnidades.unidadeAtivaId).dados;
 const unidadeAtiva=()=>estadoUnidades.unidades.find(u=>u.id===estadoUnidades.unidadeAtivaId);
-const nomeUnidadeAtiva=()=>unidadeAtiva()?unidadeAtiva().nome:"Unidade 1";
+const nomeUnidadeAtiva=()=>{const u=unidadeAtiva();return u&&u.nome?u.nome:"Unidade sem nome";};
 const salvar=()=>{try{
   const ativa=unidadeAtiva(); if(ativa)ativa.dados=S;
   localStorage.setItem(CHAVE,JSON.stringify(estadoUnidades));
@@ -391,19 +403,19 @@ function progressoDados(dados){
 function renderUnidadeBarra(){
  const ativa=unidadeAtiva(); if(!ativa)return;
  const prog=progressoDados(ativa.dados);
- const nomeEl=$("#nomeUnidadeAtiva"); if(nomeEl)nomeEl.textContent=ativa.nome;
+ const nomeEl=$("#nomeUnidadeAtiva"); if(nomeEl)nomeEl.textContent=ativa.nome||"Cadastrar unidade";
  const metaEl=$("#metaUnidadeAtiva");
  if(metaEl)metaEl.textContent=prog.total
   ?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}%`
   :"Nenhum equipamento carregado nesta unidade";
- const dadosEl=$("#nomeUnidadeDados"); if(dadosEl)dadosEl.textContent=ativa.nome;
+ const dadosEl=$("#nomeUnidadeDados"); if(dadosEl)dadosEl.textContent=ativa.nome||"—";
  const infoEl=$("#infoUnidades");
  if(infoEl){
   const ativas=estadoUnidades.unidades.filter(u=>!u.arquivada).length;
   const arquivadas=estadoUnidades.unidades.length-ativas;
   infoEl.textContent=`${ativas} unidade(s) ativa(s)${arquivadas?` · ${arquivadas} arquivada(s)`:""} neste aparelho.`;
  }
- document.title=`HospTec - InvenTec — ${ativa.nome}`;
+ document.title=ativa.nome?`HospTec - InvenTec — ${ativa.nome}`:"HospTec - InvenTec";
 }
 // ---------- Primeira entrada guiada ----------
 // Unidade nova: cadastrar o nome e cair em Dados, com a sequência de
@@ -416,11 +428,11 @@ function guiaVisivel(){
 function renderGuiaDados(){
  const box=$("#guiaDados"); if(!box)return;
  if(!guiaVisivel()){box.innerHTML="";return;}
- const nomeada=!!S.guia.unidadeNomeada||nomeUnidadeAtiva()!=="Unidade 1";
+ const nomeada=!!(unidadeAtiva()&&unidadeAtiva().nomeConfirmado);
  const passo=(feito,titulo,detalhe)=>`<li class="${feito?"feito":""}"><span class="guia-marca">${feito?"✓":"·"}</span><span><b>${titulo}</b><br><span class="pequeno">${detalhe}</span></span></li>`;
  box.innerHTML=`<div class="card"><h3 style="margin-top:0">Começar o inventário — ${esc(nomeUnidadeAtiva())}</h3>
  <ol class="guia-passos">
- ${passo(nomeada,"Unidade cadastrada",nomeada?esc(nomeUnidadeAtiva()):"Renomeie em Unidades hospitalares, logo abaixo.")}
+ ${passo(nomeada,"Unidade cadastrada",nomeada?esc(nomeUnidadeAtiva()):"Cadastre o nome da unidade para começar.")}
  ${passo(S.equipamentos.length>0,"Importar os equipamentos",S.equipamentos.length?`${S.equipamentos.length} equipamento(s) carregado(s).`:"Passo 1, logo abaixo: CSV ou XLSX da sua base.")}
  ${passo(Object.keys(S.qrMap).length>0,"Etiquetas QR Code → TAG (se o QR guarda código interno)",Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} etiqueta(s) relacionada(s).`:"Passo 2: PDF de etiquetas ou CSV código;TAG. Se o QR já guarda a TAG, pule.")}
  ${passo(S.ordens.length>0,"OS pendentes (opcional)",S.ordens.length?`${S.ordens.length} OS em aberto carregada(s).`:"Passo 3: planilha de OS em aberto, se quiser ver as OS na ficha.")}
@@ -434,26 +446,45 @@ function renderGuiaDados(){
   document.querySelector('[data-aba="conf"]').click();};
  $("#btnGuiaOcultar").onclick=()=>{S.guia.oculto=true;salvar();render();};
 }
-function abrirGuiaPrimeiraEntrada(){
- $("#folhaGuia").innerHTML=`<button class="fechar" data-fechar="ovGuia">✕</button>
- <h2>👋 Bem-vindo ao InvenTec</h2>
- <p class="pequeno">Primeiro, cadastre a unidade hospitalar que você vai inventariar. Depois o aplicativo te leva para importar os equipamentos, as etiquetas QR e, se quiser, as OS pendentes.</p>
+let cadastroNomeObrigatorio=false;
+const unidadePrecisaNome=u=>!!u&&!u.nomeConfirmado;
+// Cadastro do nome da unidade: obrigatório e sem nome padrão. Vale para a
+// primeira entrada e para inventário antigo convertido sem nome definido
+// (inclusive o antigo "Unidade 1" automático). Não tem pular nem fechar:
+// só segue depois de nomear. Quem já tem nome próprio não vê esta tela.
+function abrirCadastroNomeUnidade(){
+ const ativa=unidadeAtiva();
+ if(!unidadePrecisaNome(ativa))return false;
+ const temInventario=!!(S.equipamentos.length||S.achados.length||S.ordens.length
+  ||Object.keys(S.qrMap).length);
+ cadastroNomeObrigatorio=true;
+ $("#folhaGuia").innerHTML=`
+ <h2>${temInventario?"🏥 Cadastre o nome da sua unidade":"👋 Bem-vindo ao InvenTec"}</h2>
+ <p class="pequeno">${temInventario
+  ?"Seu inventário já está guardado neste aparelho, com equipamentos, marcações, etiquetas e OS. Só falta cadastrar o nome da unidade hospitalar a que ele pertence para continuar — nada do seu trabalho é alterado."
+  :"Primeiro, cadastre a unidade hospitalar que você vai inventariar. Depois o aplicativo te leva para importar os equipamentos, as etiquetas QR e, se quiser, as OS pendentes."}</p>
  <label for="guiaNomeUnidade">Nome da unidade hospitalar</label>
- <input id="guiaNomeUnidade" placeholder="Ex.: Hospital Central, Unidade Norte…" autocomplete="off">
- <div class="linha" style="margin-top:12px"><button type="button" id="btnGuiaContinuar">Continuar para importar →</button>
- <button type="button" class="sec" id="btnGuiaPular">Agora não, só explorar</button></div>`;
- $("#ovGuia").classList.add("aberto"); ligarFechar();
+ <input id="guiaNomeUnidade" placeholder="Ex.: Hospital Central, Unidade Norte…" autocomplete="off"
+  value="${esc(ativa.nome==="Unidade 1"?"":ativa.nome)}">
+ <p class="pequeno" id="guiaNomeErro" role="alert" style="color:var(--vermelho,#b3261e)"></p>
+ <div class="linha" style="margin-top:12px"><button type="button" id="btnGuiaContinuar">${temInventario?"Salvar nome e continuar":"Continuar para importar →"}</button></div>`;
+ $("#ovGuia").classList.add("aberto");
  const campo=$("#guiaNomeUnidade"); if(campo)campo.focus();
  const continuar=()=>{
   const nome=campo.value.trim();
-  if(nome&&!renomearUnidade(estadoUnidades.unidadeAtivaId,nome))return;
-  S.guia.iniciado=true; S.guia.unidadeNomeada=!!nome;
+  if(!nome){
+   $("#guiaNomeErro").textContent="Digite o nome da unidade para continuar.";
+   campo.focus(); return;
+  }
+  if(!renomearUnidade(estadoUnidades.unidadeAtivaId,nome))return;
+  S.guia.iniciado=true; S.guia.unidadeNomeada=true;
+  cadastroNomeObrigatorio=false;
   salvar(); fechar("ovGuia"); render();
-  document.querySelector('[data-aba="dados"]').click();
+  if(!temInventario)document.querySelector('[data-aba="dados"]').click();
  };
  $("#btnGuiaContinuar").onclick=continuar;
  campo.addEventListener("keydown",ev=>{if(ev.key==="Enter")continuar();});
- $("#btnGuiaPular").onclick=()=>{S.guia.iniciado=true;salvar();fechar("ovGuia");render();};
+ return true;
 }
 function nomeUnidadeDuplicado(nome,ignorarId){
  return estadoUnidades.unidades.some(u=>u.id!==ignorarId&&norm(u.nome)===norm(nome));
@@ -470,13 +501,14 @@ function trocarUnidade(id){
  const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
  prefixoAutomatico=null;
  salvar(); render();
+ if(unidadePrecisaNome(destino))abrirCadastroNomeUnidade();
  return true;
 }
 function criarUnidade(nome){
  const limpo=String(nome||"").trim();
  if(!limpo){alert("Dê um nome para a nova unidade.");return null;}
  if(nomeUnidadeDuplicado(limpo)){alert(`Já existe uma unidade chamada “${limpo}”. Use outro nome para não confundir os inventários.`);return null;}
- const unidade=novaUnidade(limpo,dadosVazios());
+ const unidade=novaUnidade(limpo,dadosVazios(),true);
  unidade.dados.guia={iniciado:true,unidadeNomeada:true};
  estadoUnidades.unidades.push(unidade);
  trocarUnidade(unidade.id);
@@ -487,7 +519,9 @@ function renomearUnidade(id,nome){
  const limpo=String(nome||"").trim();
  if(!unidade||!limpo)return false;
  if(nomeUnidadeDuplicado(limpo,id)){alert(`Já existe uma unidade chamada “${limpo}”.`);return false;}
- unidade.nome=limpo; salvar(); render(); return true;
+ unidade.nome=limpo; unidade.nomeConfirmado=true;
+ if(unidade.dados&&unidade.dados.guia)unidade.dados.guia.unidadeNomeada=true;
+ salvar(); render(); return true;
 }
 function arquivarUnidade(id,arquivar){
  const unidade=estadoUnidades.unidades.find(u=>u.id===id);
@@ -509,7 +543,7 @@ function excluirUnidade(id,nomeDigitado){
  const eraAtiva=estadoUnidades.unidadeAtivaId===id;
  estadoUnidades.unidades=estadoUnidades.unidades.filter(u=>u.id!==id);
  if(!estadoUnidades.unidades.length){
-  const nova=novaUnidade("Unidade 1",dadosVazios());
+  const nova=novaUnidade("",dadosVazios(),false);
   estadoUnidades.unidades.push(nova);
  }
  if(eraAtiva){
@@ -525,7 +559,7 @@ function abrirUnidades(){
   const prog=progressoDados(u.dados);
   const ehAtiva=u.id===estadoUnidades.unidadeAtivaId;
   return `<div class="unidade-item${ehAtiva?" ativa":""}${u.arquivada?" arquivada":""}">
-   <h3>${esc(u.nome)}${ehAtiva?' <span class="selo ok">em uso</span>':""}${u.arquivada?' <span class="selo ambar">arquivada</span>':""}</h3>
+   <h3>${esc(u.nome||"Unidade sem nome")}${ehAtiva?' <span class="selo ok">em uso</span>':""}${u.arquivada?' <span class="selo ambar">arquivada</span>':""}</h3>
    <div class="meta">${prog.total?`${prog.conferidos} de ${prog.total} conferidos · ${prog.pct}% · ${prog.setores} setor(es)`:"Nenhum equipamento carregado"}</div>
    <div class="barra" style="height:7px;margin-top:8px"><div style="width:${prog.pct}%"></div></div>
    <div class="unidade-acoes">
@@ -543,7 +577,7 @@ function abrirUnidades(){
  const arquivadas=estadoUnidades.unidades.filter(u=>u.arquivada);
  $("#folhaUnidades").innerHTML=`<button class="fechar" data-fechar="ovUnidades">✕</button>
   <h2>Unidades hospitalares</h2>
-  <p class="pequeno">Cada unidade tem um inventário próprio e isolado. Você está em <b>${esc(ativa?ativa.nome:"")}</b>. Toque em “Usar esta unidade” para trocar — o trabalho de cada uma fica guardado separadamente neste aparelho.</p>
+  <p class="pequeno">Cada unidade tem um inventário próprio e isolado. Você está em <b>${esc(ativa&&ativa.nome?ativa.nome:"unidade ainda sem nome")}</b>. Toque em “Usar esta unidade” para trocar — o trabalho de cada uma fica guardado separadamente neste aparelho.</p>
   ${ativas.map(itemUnidade).join("")}
   ${arquivadas.length?`<h3 class="grupoAchados">Arquivadas</h3>${arquivadas.map(itemUnidade).join("")}`:""}
   <div class="unidade-form">
@@ -1388,7 +1422,7 @@ function fechar(id,salvarPendente){
  if(salvarPendente&&pendente)pendente();
  $("#"+id).classList.remove("aberto"); if(id==="ovQR")pararCamera();}
 function ligarFechar(){$$("[data-fechar]").forEach(b=>b.onclick=()=>fechar(b.dataset.fechar,true));}
-$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target===ov)fechar(ov.id,true);}));
+$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target!==ov)return; if(ov.id==="ovGuia"&&cadastroNomeObrigatorio)return; fechar(ov.id,true);}));
 // ---------- Achados ----------
 let achadoEditando=null;
 function sugerirVinculo(a){
@@ -2408,11 +2442,11 @@ if(window.matchMedia){
  if(mq.addEventListener)mq.addEventListener("change",seguirSistema);
 }
 render();
-if(primeiraAbertura)abrirGuiaPrimeiraEntrada();
+if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
 // Acesso programático mínimo (testes e suporte), sem expor dados de outras
 // unidades além dos metadados e do progresso.
 window.InvenTecUnidades={
- listar:()=>estadoUnidades.unidades.map(u=>({id:u.id,nome:u.nome,arquivada:u.arquivada,
+ listar:()=>estadoUnidades.unidades.map(u=>({id:u.id,nome:u.nome,nomeConfirmado:!!u.nomeConfirmado,arquivada:u.arquivada,
   ativa:u.id===estadoUnidades.unidadeAtivaId,progresso:progressoDados(u.dados)})),
  ativa:()=>({id:estadoUnidades.unidadeAtivaId,nome:nomeUnidadeAtiva()}),
  criar:criarUnidade,trocar:trocarUnidade,renomear:renomearUnidade,
