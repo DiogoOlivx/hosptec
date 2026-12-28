@@ -1,5 +1,5 @@
 // Service worker — cache offline do app shell
-const CACHE = "inventec-v39";
+const CACHE = "inventec-v40";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -12,9 +12,20 @@ const ARQUIVOS = [
 ];
 
 self.addEventListener("install", (evento) => {
+  // Não assume sozinho: a versão nova fica esperando e o aplicativo
+  // mostra o aviso "Nova versão disponível". Só ativa quando a pessoa
+  // tocar em Atualizar (mensagem SKIP_WAITING) ou fechar o app por
+  // completo. Na primeira instalação não há versão anterior, então
+  // ativa normalmente.
   evento.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ARQUIVOS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => cache.addAll(ARQUIVOS))
   );
+});
+
+self.addEventListener("message", (evento) => {
+  if (evento.data && evento.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (evento) => {

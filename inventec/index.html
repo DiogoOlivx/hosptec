@@ -145,6 +145,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .permanencia button{line-height:1.3}.sugestao-local{margin-top:6px;font-size:13px}
 .tabs button{font-size:13px;padding:11px 3px}
 @media(max-width:380px){.tabs button{font-size:12px}}
+/* Aviso discreto de nova versão: não bloqueia o uso, só oferece atualizar */
+#avisoAtualizacao{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--folha);color:var(--texto);border:1px solid var(--folha-borda);border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 14px 40px rgba(0,0,0,.38)}
+#avisoAtualizacao .textos{flex:1;min-width:0}
+#avisoAtualizacao b{display:block;font-size:15px}
+#avisoAtualizacao span{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+#avisoAtualizacao button{flex:0 0 auto;padding:10px 14px;font-size:14px}
+#avisoAtualizacao button.sec{background:var(--folha-suave);border:1px solid var(--folha-borda)}
 </style>
 </head>
 <body>
@@ -152,6 +159,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <main>
 <div id="instalar" class="card oculto"><b>Instale o aplicativo</b><p class="pequeno">Tenha o app na tela inicial, como um aplicativo comum.</p><button id="btnInstalar">📲 Instalar aplicativo</button></div>
 <div id="iosDica" class="card oculto"><b>No iPhone:</b> toque em <b>Compartilhar</b> e depois em <b>“Adicionar à Tela de Início”</b> para instalar.</div>
+<div id="avisoAtualizacao" class="oculto" role="status">
+ <div class="textos"><b>Nova versão disponível</b><span>Atualize quando quiser — seus dados ficam guardados.</span></div>
+ <button type="button" class="sec" id="btnAtualizarDepois">Depois</button>
+ <button type="button" id="btnAtualizarAgora">Atualizar</button>
+</div>
 
 <button type="button" class="unidade-barra" id="btnUnidade" aria-haspopup="dialog" title="Trocar ou gerenciar unidades">
  <span class="icone" aria-hidden="true">🏥</span>
@@ -2683,8 +2695,67 @@ window.addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();promptIns
 $("#btnInstalar").onclick=async()=>{if(!promptInstalar)return;promptInstalar.prompt();
  await promptInstalar.userChoice; promptInstalar=null; $("#instalar").classList.add("oculto");};
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone)$("#iosDica").classList.remove("oculto");
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
- navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---------- Atualização do aplicativo ----------
+// O app instalado pode demorar a perceber uma versão nova (o iOS confere
+// pouco). Ao abrir e ao voltar para o app, forçamos a checagem; havendo
+// versão nova esperando, mostramos um aviso discreto e só atualizamos
+// quando a pessoa tocar em Atualizar. Os dados ficam no localStorage,
+// separados do cache, e não se perdem na troca de versão.
+let registroSW=null, workerNovo=null, avisoDispensadoPara=null;
+let atualizacaoConfirmada=false, recarregando=false, ultimaChecagemSW=0;
+function mostrarAvisoAtualizacao(worker){
+ if(!worker||!("serviceWorker" in navigator)||!navigator.serviceWorker.controller)return;
+ workerNovo=worker;
+ if(avisoDispensadoPara===worker)return;
+ const aviso=$("#avisoAtualizacao"); if(aviso)aviso.classList.remove("oculto");
+}
+function vigiarWorkerNovo(worker){
+ if(!worker)return;
+ worker.addEventListener("statechange",()=>{
+  if(worker.state==="installed")mostrarAvisoAtualizacao(worker);
+ });
+ if(worker.state==="installed")mostrarAvisoAtualizacao(worker);
+}
+function checarAtualizacaoSW(){
+ if(!registroSW||navigator.onLine===false)return;
+ const agora=Date.now();
+ if(agora-ultimaChecagemSW<5000)return;
+ ultimaChecagemSW=agora;
+ if(registroSW.waiting)mostrarAvisoAtualizacao(registroSW.waiting);
+ registroSW.update().then(()=>{
+  if(registroSW.waiting)mostrarAvisoAtualizacao(registroSW.waiting);
+ }).catch(()=>{});
+}
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(!atualizacaoConfirmada||recarregando)return;
+  recarregando=true;
+  location.reload();
+ });
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+  registroSW=reg;
+  if(reg.waiting)mostrarAvisoAtualizacao(reg.waiting);
+  reg.addEventListener("updatefound",()=>vigiarWorkerNovo(reg.installing));
+  checarAtualizacaoSW();
+ }).catch(()=>{});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")checarAtualizacaoSW();
+ });
+ window.addEventListener("focus",checarAtualizacaoSW);
+ const btnAgora=$("#btnAtualizarAgora"), btnDepois=$("#btnAtualizarDepois");
+ if(btnDepois)btnDepois.onclick=()=>{
+  avisoDispensadoPara=workerNovo;
+  const aviso=$("#avisoAtualizacao"); if(aviso)aviso.classList.add("oculto");
+ };
+ if(btnAgora)btnAgora.onclick=()=>{
+  const worker=(registroSW&&registroSW.waiting)||workerNovo;
+  atualizacaoConfirmada=true;
+  btnAgora.disabled=true; btnAgora.textContent="Atualizando…";
+  if(worker)worker.postMessage({type:"SKIP_WAITING"});
+  else if(!recarregando){recarregando=true;location.reload();}
+ };
+}
+// ---------- Fim da atualização do aplicativo ----------
 // ---------- Seletor de setor (folha própria) ----------
 // Conferido = encontrado no setor + localizado em outro setor.
 function estatisticasSetores(){

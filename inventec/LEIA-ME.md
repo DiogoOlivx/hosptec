@@ -130,6 +130,15 @@ para a **direita** para o escuro, ou simplesmente toque para alternar.
 A escolha manual vale enquanto o aplicativo estiver aberto; na abertura
 seguinte, ele volta a seguir o horário.
 
+**Atualizações:** o aplicativo confere se há versão nova ao abrir e
+ao voltar para ele. Havendo, aparece um aviso discreto **“Nova
+versão disponível”**: toque em **Atualizar** para trocar na hora, ou
+em **Depois** para continuar usando e atualizar mais tarde — seus
+dados ficam guardados e não se perdem na troca. Se mesmo assim uma
+atualização demorar a aparecer no aplicativo instalado na tela de
+início, feche o aplicativo por completo (deslize para cima no
+seletor de aplicativos) e abra de novo com internet.
+
 **O fluxo de conferência é um só:** escolha o setor e aponte a
 câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio
 (a busca vale para todo o cadastro). Pelo QR, **Encontrado** já vem
