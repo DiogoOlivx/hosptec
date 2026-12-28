@@ -139,9 +139,11 @@ atualização demorar a aparecer no aplicativo instalado na tela de
 início, feche o aplicativo por completo (deslize para cima no
 seletor de aplicativos) e abra de novo com internet.
 
-**O fluxo de conferência é um só:** escolha o setor e aponte a
-câmera para o QR Code **ou** digite TAG, nº de série ou patrimônio
-(a busca vale para todo o cadastro). Pelo QR, **Encontrado** já vem
+**O fluxo de conferência é um só:** escolha o setor — a lista dele
+aparece completa, sem filtro, inclusive equipamentos com TAG de outro
+padrão — e aponte a câmera para o QR Code **ou** digite TAG, nº de
+série ou patrimônio (a busca vale para todo o cadastro; o padrão de
+TAG do setor aparece só como dica no campo vazio, sem esconder nada). Pelo QR, **Encontrado** já vem
 selecionado; digitando, nada vem selecionado e você confirma. A ficha
 é a mesma sendo o equipamento do setor ou de outro: dados preenchidos
 automaticamente, Encontrado/Não encontrado, pendências por exceção,

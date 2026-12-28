@@ -597,7 +597,7 @@ function trocarUnidade(id){
  const limpar=$("#limparBusca"); if(limpar)limpar.classList.add("oculto");
  const fSetor=$("#fSetor"); if(fSetor)fSetor.value="";
  const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
- prefixoAutomatico=null;
+ atualizarBuscaDoSetor("");
  salvar(); render();
  if(unidadePrecisaNome(destino))abrirCadastroNomeUnidade();
  return true;
@@ -799,8 +799,7 @@ function ligarSugestaoLocal(raiz){
 function prepararProximaDigitacao(){
  const setor=$("#fSetor").value;
  document.querySelector('[data-aba="conf"]').click();
- if(setor)aplicarPrefixoAutomaticoSetor(setor);
- else{$("#busca").value="";$("#limparBusca").classList.add("oculto");}
+ atualizarBuscaDoSetor(setor);
  renderLista();
  const campo=$("#busca"); if(campo)campo.focus();
 }
@@ -967,19 +966,18 @@ function renderTratativas(){
  $$("#listaOStratativas [data-os-andamento]").forEach(selEl=>selEl.onchange=()=>gravarOS(Number(selEl.dataset.osAndamento)));
 }
 
-// ---------- Prefixo automático da busca por setor ----------
-// Ao selecionar um setor, o campo Buscar já inicia com o começo que a
-// maioria das TAGs daquele setor compartilha (ex.: "ABC-1DE-F23-"), com o
-// cursor no final, para digitar só o final. O prefixo é calculado da base
-// importada de cada usuário — nada fixo de instituição nenhuma no código.
-// Critério: candidato cortado numa fronteira natural (após separador ou
-// antes do número final), com pelo menos 3 caracteres alfanuméricos,
-// compartilhado por pelo menos metade das TAGs do setor (mínimo 2); vale o
-// mais longo. Sem dominante claro (ou empate entre grupos rivais), o campo
-// inicia vazio. Apagar com o ✕ não repreenche: só ao selecionar o setor de
-// novo. Trocar de setor substitui o texto da busca pelo prefixo do novo
-// setor (ou vazio em "Todos os setores"/sem dominante).
-let prefixoAutomatico=null; // {setor,prefixo,norm,tamanhoFinal}
+// ---------- Padrão de TAG do setor (só dica na busca) ----------
+// Ao selecionar um setor, a busca fica VAZIA e a lista do setor aparece
+// COMPLETA: nenhum equipamento some por ter TAG de outro padrão (ex.:
+// transferido que consta na lista do setor). O começo que a maioria das
+// TAGs do setor compartilha vira apenas dica (placeholder) no campo —
+// dica não filtra nada. O padrão é calculado da base importada de cada
+// usuário — nada fixo de instituição nenhuma no código. Critério:
+// candidato cortado numa fronteira natural (após separador ou antes do
+// número final), com pelo menos 3 caracteres alfanuméricos, compartilhado
+// por pelo menos metade das TAGs do setor (mínimo 2); vale o mais longo.
+// Sem dominante claro (ou empate entre grupos rivais), a dica é a padrão.
+let padraoTagSetor=null; // {setor,prefixo,norm,tamanhoFinal}
 function prefixoDominanteSetor(setor){
  const tags=S.equipamentos.filter(e=>(e.setor||"Sem setor")===setor&&String(e.tag||"").trim())
   .map(e=>String(e.tag).trim());
@@ -1030,15 +1028,15 @@ function prefixoDominanteSetor(setor){
   ?[...finais.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0]:0;
  return {setor,prefixo:escolhido.prefixo,norm:escolhido.chave,tamanhoFinal};
 }
-function aplicarPrefixoAutomaticoSetor(setor){
- const campo=$("#busca");
- prefixoAutomatico=setor?prefixoDominanteSetor(setor):null;
- campo.value=prefixoAutomatico?prefixoAutomatico.prefixo:"";
+function atualizarBuscaDoSetor(setor,limparTexto){
+ const campo=$("#busca"); if(!campo)return;
+ padraoTagSetor=setor?prefixoDominanteSetor(setor):null;
+ if(limparTexto!==false)campo.value="";
+ campo.placeholder=padraoTagSetor
+  ?`Buscar neste setor — ex.: ${padraoTagSetor.prefixo}${"1".padStart(Math.max(padraoTagSetor.tamanhoFinal||3,1),"0")}`
+  :"Buscar TAG, equipamento, série, patrimônio ou nº da OS…";
  const limpar=$("#limparBusca");
  if(limpar)limpar.classList.toggle("oculto",!campo.value);
- // Cursor no final, sem focar/abrir o teclado sozinho: o toque do
- // conferente foca o campo já no ponto de digitar o final.
- try{campo.setSelectionRange(campo.value.length,campo.value.length);}catch(e){}
 }
 
 // ---------- Equipamento já encontrado: avisar e perguntar se mudou ----------
@@ -1156,14 +1154,14 @@ function render(){
  const setoresBase=new Set(S.equipamentos.map(e=>e.setor||"Sem setor"));
  if($("#fSetor").value&&!setoresBase.has($("#fSetor").value)){
   $("#fSetor").value="";
-  if(prefixoAutomatico&&$("#busca").value===prefixoAutomatico.prefixo){
-   $("#busca").value=""; $("#limparBusca").classList.add("oculto");}
-  prefixoAutomatico=null;
+  atualizarBuscaDoSetor("",false);
  }
  $("#fSetorRotulo").textContent=$("#fSetor").value||"Todos os setores";
  // Percentual do setor selecionado, abaixo do geral (some em "Todos os setores").
  // Conferido = encontrado + localizado em outro setor.
  const setorSel=$("#fSetor").value, boxSetor=$("#progressoSetor");
+ // Dica da busca acompanha o setor/base atual, sem apagar o que foi digitado.
+ if((padraoTagSetor?padraoTagSetor.setor:"")!==setorSel)atualizarBuscaDoSetor(setorSel,false);
  const statsSetor=setorSel?estatisticasSetores().find(g=>g.setor===setorSel):null;
  if(statsSetor&&statsSetor.total){
   const pctSetor=Math.round(statsSetor.conferidos/statsSetor.total*100);
@@ -1198,7 +1196,7 @@ function filtrados(){
 // cadastro, sem sair do setor. Os do próprio setor vêm primeiro, na
 // lista normal; abaixo, a seção "De outros setores" lista os demais,
 // tocáveis para registrar aqui já vinculados. Não aparece com busca
-// vazia, só com o prefixo automático, nem enquanto o final da TAG do
+// vazia, vazia, nem enquanto o final da TAG do
 // setor ainda está sendo digitado — para não listar o parque inteiro.
 // O equipamento da correspondência exata fica fora da seção: ele já
 // aparece no cartão automático acima da lista, sem oferta duplicada.
@@ -1206,8 +1204,8 @@ function resultadosBuscaGeral(){
  const setor=$("#fSetor").value, texto=$("#busca").value.trim(), q=norm(texto);
  const vazio={setor,texto,total:0,lista:[]};
  if(!setor||q.length<3||!S.equipamentos.length)return vazio;
- if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&q.startsWith(prefixoAutomatico.norm)
-    &&q.length-prefixoAutomatico.norm.length<prefixoAutomatico.tamanhoFinal)return vazio;
+ if(padraoTagSetor&&padraoTagSetor.setor===setor&&q.startsWith(padraoTagSetor.norm)
+    &&q.length-padraoTagSetor.norm.length<padraoTagSetor.tamanhoFinal)return vazio;
  const exato=equipamentoExatoBusca(q);
  const relevancia=e=>{
   if(norm(e.tag).startsWith(q))return 0;
@@ -1284,13 +1282,13 @@ function abrirRegistroOutroSetor(equipamento,textoBusca,opcoes){ opcoes=opcoes||
 // abre o cadastro aproveitando o texto da busca, se houver — exato já
 // vinculado e preenchido, parcial com candidatos para toque único, sem
 // correspondência sem cadastro com o texto preenchido, busca vazia/só
-// prefixo em branco. Na Conferência, o caminho é o cartão automático
+// em branco. Na Conferência, o caminho é o cartão automático
 // abaixo da busca, que leva ao mesmo destino, sem divergência.
 function abrirDeOutroSetorPelaBusca(){
  const setor=$("#fSetor").value;
  let texto=$("#busca").value.trim();
- // Só o prefixo automático do setor não é TAG digitada: abre em branco.
- if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&texto===prefixoAutomatico.prefixo)texto="";
+ // Só o padrão do setor, sem o final, não é TAG digitada: abre em branco.
+ if(padraoTagSetor&&padraoTagSetor.setor===setor&&texto===padraoTagSetor.prefixo)texto="";
  const q=norm(texto);
  if(!q){abrirAchado(null,null,"",{digitando:true});return;}
  // Correspondência exata por TAG, patrimônio ou série (normalizados).
@@ -1351,10 +1349,10 @@ function renderSugestaoBusca(){
   return;
  }
  if(!setor)return;
- // Prefixo automático + final ainda incompleto: não poluir com cartão de
+ // Padrão do setor + final ainda incompleto: não poluir com cartão de
  // outro setor/sem cadastro enquanto o conferente digita o final.
- if(prefixoAutomatico&&prefixoAutomatico.setor===setor&&q.startsWith(prefixoAutomatico.norm)
-    &&q.length-prefixoAutomatico.norm.length<prefixoAutomatico.tamanhoFinal)return;
+ if(padraoTagSetor&&padraoTagSetor.setor===setor&&q.startsWith(padraoTagSetor.norm)
+    &&q.length-padraoTagSetor.norm.length<padraoTagSetor.tamanhoFinal)return;
  if(q.length<3)return; // parcial curta demais: não poluir enquanto digita
  // TAG inexistente no cadastro inteiro: oferece registro sem cadastro,
  // só para texto com cara de TAG (tem dígito), não para busca por nome.
@@ -1373,8 +1371,12 @@ function renderLista(){
  renderSugestaoBusca();
  renderOutroSetor();
  const lista=filtrados(), geral=resultadosBuscaGeral();
+ const setorAtual=$("#fSetor").value;
+ const totalLista=setorAtual
+  ?S.equipamentos.filter(e=>(e.setor||"Sem setor")===setorAtual).length
+  :S.equipamentos.length;
  $("#infoLista").textContent=S.equipamentos.length
-  ?`Mostrando ${lista.length} de ${S.equipamentos.length} equipamentos.${geral.total?` +${geral.total} de outros setores abaixo.`:""}`:"";
+  ?`Mostrando ${lista.length} de ${totalLista} equipamentos${setorAtual?" neste setor":""}.${geral.total?` +${geral.total} de outros setores abaixo.`:""}`:"";
  $("#lista").innerHTML=lista.length?lista.map(e=>`<div class="item ${statusEfetivo(e)}" data-id="${e.id}">
   <h3>${esc(nomeCompleto(e)||"Equipamento")}</h3>
   <div class="meta">TAG <b>${esc(e.tag||"—")}</b> · ${esc(e.setor||"Sem setor")}${e.fabricante?` · ${esc(e.fabricante)}`:""}${e.serie?` · Série ${esc(e.serie)}`:""}${e.patrimonio?` · Pat. ${esc(e.patrimonio)}`:""}</div>
@@ -1784,7 +1786,6 @@ function ligarLimparBusca(idCampo,idBotao){
  const atualizar=()=>botao.classList.toggle("oculto",!campo.value);
  campo.addEventListener("input",atualizar);
  botao.onclick=()=>{campo.value="";
-  if(idCampo==="busca")prefixoAutomatico=null;
   campo.dispatchEvent(new Event("input",{bubbles:true}));
   atualizar(); campo.focus();};
  atualizar();
@@ -1799,12 +1800,6 @@ $("#btnUnidade").onclick=()=>{if(unidadePrecisaNome(unidadeAtiva()))abrirCadastr
 $("#btnGerenciarUnidades").onclick=abrirUnidades;
 ["busca","fStatus"].forEach(i=>$("#"+i).addEventListener("input",renderLista));
 ligarLimparBusca("busca","limparBusca");
-$("#busca").addEventListener("focus",()=>{
- const campo=$("#busca");
- if(prefixoAutomatico&&campo.value===prefixoAutomatico.prefixo){
-  const fim=campo.value.length;
-  setTimeout(()=>{try{campo.setSelectionRange(fim,fim);}catch(e){}},0);
- }});
 // ---------- Importação ----------
 function parseCSV(texto){
  texto=String(texto||"").replace(/^\uFEFF/,"");
@@ -2431,7 +2426,7 @@ function aplicarBackup(validado){
  const busca=$("#busca"); if(busca)busca.value="";
  const fSetor=$("#fSetor"); if(fSetor)fSetor.value="";
  const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
- prefixoAutomatico=null;
+ atualizarBuscaDoSetor("");
  fechar("ovBackup"); render();
  const r=validado.resumo,info=$("#infoBackup");
  if(info)info.textContent=`✅ Backup restaurado: ${r.totalUnidades} unidade(s), ${r.equipamentos} equipamento(s), ${r.conferidos} conferido(s). Uma cópia automática dos dados anteriores ficou guardada neste aparelho.`;
@@ -2801,7 +2796,7 @@ function renderListaSetores(){
  $("#listaSetores").innerHTML=h;
  $$("#listaSetores [data-setor]").forEach(el=>el.onclick=()=>{
   $("#fSetor").value=el.dataset.setor;
-  aplicarPrefixoAutomaticoSetor(el.dataset.setor);
+  atualizarBuscaDoSetor(el.dataset.setor);
   fechar("ovSetor");
   render();
  });
