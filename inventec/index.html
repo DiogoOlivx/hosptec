@@ -144,6 +144,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .os-trat{cursor:default}.os-trat .linha{margin-top:8px}.os-trat select{flex:0 1 190px}
 .permanencia{align-items:stretch}.permanencia button{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;min-height:76px;line-height:1.25;padding:12px 10px}.permanencia .perm-titulo{display:block;font-size:16px;font-weight:700}.permanencia .perm-explicacao{display:block;font-size:12.5px;font-weight:500;color:inherit;opacity:.86}.sugestao-local{margin-top:6px;font-size:13px}
 .tabs button{font-size:13px;padding:11px 3px}
+.resumo-setor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.resumo-setor .celula{background:var(--checks-fundo);border:1px solid var(--borda);border-radius:12px;padding:11px}
+.resumo-setor .valor{display:block;font-size:22px;font-weight:800;color:var(--destaque);line-height:1.1}
+.resumo-setor .rotulo{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.ponto-backup{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ambar);margin-left:5px;vertical-align:2px}
 @media(max-width:380px){.tabs button{font-size:12px}}
 /* Aviso discreto de nova versão: não bloqueia o uso, só oferece atualizar */
 #avisoAtualizacao{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--folha);color:var(--texto);border:1px solid var(--folha-borda);border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 14px 40px rgba(0,0,0,.38)}
@@ -187,7 +192,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
  <button data-aba="conf" class="ativo">Conferência</button>
  <button data-aba="achados">Fora do Setor</button>
  <button data-aba="tratativas">Tratativas</button>
- <button data-aba="dados">Dados</button>
+ <button data-aba="dados">Dados<span id="pontoBackup" class="ponto-backup oculto" aria-label="backup recomendado" title="Backup recomendado"></span></button>
 </nav>
 
 <section id="aba-conf">
@@ -203,6 +208,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
    </select>
   </div>
   <p class="pequeno" id="infoLista"></p>
+  <button type="button" class="sec oculto" id="btnFecharSetor" style="width:100%">✓ Fechar setor — ver resumo</button>
  </div>
  <div id="outroSetorBox"></div>
  <div id="lista"></div>
@@ -274,6 +280,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
  </div>
  <div class="card"><h3 style="margin-top:0">5 · Cópia de segurança</h3>
   <p class="pequeno">Guarde um arquivo com <b>tudo</b> — todas as unidades, equipamentos, marcações, achados fora do setor, etiquetas QR, OS e tratativas. Use para passar o inventário do navegador para o aplicativo instalado, trocar de celular ou se proteger se os dados do aparelho forem apagados. Nada sai do aparelho além do arquivo que você mesmo salvar ou compartilhar.</p>
+  <div class="aviso oculto" id="avisoBackup" role="status"></div>
   <p class="pequeno" id="infoBackup" aria-live="polite"></p>
   <div class="linha"><button id="btnBackup">💾 Fazer backup</button>
   <label class="btn sec fixo" style="margin:0">↩️ Restaurar backup<input id="arqBackup" type="file" accept=".json,application/json" class="oculto"></label></div>
@@ -311,6 +318,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <div class="overlay" id="ovAchado"><div class="folha" id="folhaAchado"></div></div>
 <div class="overlay" id="ovRelatorio"><div class="folha" id="folhaRelatorio"></div></div>
 <div class="overlay" id="ovBackup"><div class="folha" id="folhaBackup"></div></div>
+<div class="overlay" id="ovFecharSetor"><div class="folha" id="folhaFecharSetor"></div></div>
 <div class="overlay" id="ovJaEncontrado"><div class="folha" id="folhaJaEncontrado"></div></div>
 <div class="overlay" id="ovQR"><div class="folha">
  <button class="fechar" data-fechar="ovQR">✕</button><h2>Ler QR Code</h2>
@@ -1175,7 +1183,9 @@ function render(){
   $("#barraSetor").style.width=pctSetor+"%";
   boxSetor.classList.remove("oculto");
  }else boxSetor.classList.add("oculto");
- renderUnidadeBarra(); atualizarInfoRegistroNome();
+ const btnFecharSetor=$("#btnFecharSetor");
+ if(btnFecharSetor)btnFecharSetor.classList.toggle("oculto",!(setorSel&&statsSetor&&statsSetor.total));
+ renderUnidadeBarra(); atualizarInfoRegistroNome(); atualizarAvisoBackup();
  renderLista(); renderAchados(); renderGuiaDados(); renderTratativas();
 }
 const correspondeBusca=(e,q)=>[e.tag,e.nome,e.modelo,e.fabricante,e.serie,e.patrimonio]
@@ -1453,6 +1463,107 @@ function renderAchados(){
   grupos[g].map(itemAchado).join("")).join("");
  $$("#listaAchados .item").forEach(el=>el.onclick=()=>abrirAchado(el.dataset.id));
 }
+
+// ---------- Fechamento guiado do setor ----------
+// Resumo de conferência do setor selecionado, para fechar o setor sem
+// dúvida do que ficou para trás. Não é trava: é só leitura — voltar e
+// alterar qualquer marcação depois continua possível, como sempre.
+// Conferido aqui = encontrado (no setor ou em outro) + não encontrado.
+function resumoFechamentoSetor(setor){
+ const doSetor=S.equipamentos.filter(e=>(e.setor||"Sem setor")===setor);
+ const porId=new Map(S.equipamentos.map(e=>[e.id,e]));
+ const conta=st=>doSetor.filter(e=>statusEfetivo(e)===st).length;
+ const encontradosAqui=conta("encontrado"), naoEncontrados=conta("nao"),
+  pendentes=conta("pendente");
+ const desteEmOutro=S.achados.filter(a=>{
+  const v=porId.get(a.vinculoId);
+  return v&&(v.setor||"Sem setor")===setor&&a.setorAchado&&a.setorAchado!==setor;}).length;
+ const encontrados=encontradosAqui+conta("existe");
+ const deOutroAqui=S.achados.filter(a=>{
+  if((a.setorAchado||"")!==setor)return false;
+  const v=porId.get(a.vinculoId);
+  return !v||(v.setor||"Sem setor")!==setor;}).length;
+ // Pendências de exceção abertas: sem tag/preventiva/calibração/TSE ainda
+ // não ticadas como tratadas, nos equipamentos deste setor (a ficha do
+ // achado manda quando ele está em outro setor) e nos achados sem
+ // cadastro encontrados aqui.
+ const excecoes={}; let equipComPendencia=0,totalExcecoes=0;
+ const contarExcecoes=(fonte,chaveBase)=>{
+  let tem=false;
+  PEND.forEach(([k,rotulo])=>{
+   if(!fonte[k])return;
+   const reg=S.tratativas[chaveBase+":"+k];
+   if(reg&&reg.estado==="tratado")return;
+   excecoes[rotulo]=(excecoes[rotulo]||0)+1; totalExcecoes++; tem=true;
+  });
+  if(tem)equipComPendencia++;
+ };
+ doSetor.forEach(e=>{
+  const a=achadoVinculado(e);
+  contarExcecoes(Object.assign({},e,a||{}),"pend:"+e.id);
+ });
+ S.achados.filter(a=>(a.setorAchado||"")===setor)
+  .forEach(a=>{
+   const v=porId.get(a.vinculoId);
+   if(v&&(v.setor||"Sem setor")===setor)return; // já contado acima
+   contarExcecoes(a,v?"pend:"+v.id:"pend-achado:"+a.id);
+  });
+ const total=doSetor.length, conferidos=encontrados+naoEncontrados;
+ return {setor,total,conferidos,pendentes,encontrados,encontradosAqui,
+  naoEncontrados,deOutroAqui,desteEmOutro,equipComPendencia,totalExcecoes,
+  excecoes,pct:total?Math.round(conferidos/total*100):0};
+}
+function abrirFechamentoSetor(){
+ const setor=$("#fSetor").value; if(!setor)return;
+ const r=resumoFechamentoSetor(setor);
+ const celula=(valor,rotulo)=>`<div class="celula"><span class="valor">${valor}</span><span class="rotulo">${rotulo}</span></div>`;
+ const detalheExcecoes=Object.entries(r.excecoes)
+  .map(([rotulo,n])=>`${n} ${rotulo.toLowerCase()}`).join(" · ");
+ $("#folhaFecharSetor").innerHTML=`
+ <button type="button" class="fechar" data-fechar="ovFecharSetor" aria-label="Fechar resumo">✕</button>
+ <h2>${r.pendentes?"📋 Resumo do setor":"✅ Setor concluído"}</h2>
+ <p class="meta"><b>${esc(setor)}</b> · ${r.pct}% conferido (${r.conferidos} de ${r.total})</p>
+ <div class="barra" style="margin-top:8px"><div style="width:${r.pct}%"></div></div>
+ <div class="resumo-setor">
+  ${celula(r.total,"equipamentos neste setor")}
+  ${celula(r.conferidos,"conferidos")}
+  ${celula(r.encontrados,"encontrados")}
+  ${celula(r.naoEncontrados,"não encontrados")}
+  ${celula(r.pendentes,"ainda sem conferir")}
+  ${celula(r.deOutroAqui,"de outros setores, encontrados aqui")}
+  ${celula(r.desteEmOutro,"deste setor, encontrados em outro setor")}
+  ${celula(r.totalExcecoes,"pendências abertas (sem tag/preventiva/calibração/TSE)")}
+ </div>
+ <p class="pequeno">Encontrados: ${r.encontrados-r.desteEmOutro} aqui no setor${r.desteEmOutro?` e ${r.desteEmOutro} em outro setor`:""}. ${r.totalExcecoes
+  ?`Pendências em ${r.equipComPendencia} equipamento(s): ${esc(detalheExcecoes)} — estão na aba Tratativas.`
+  :"Nenhuma pendência de exceção aberta neste setor."}</p>
+ ${r.pendentes
+  ?`<div class="aviso">⚠️ Ainda faltam <b>${r.pendentes} equipamento(s)</b> sem conferir neste setor.</div>
+    <div class="linha"><button type="button" id="btnFecharVerPendentes">Ver pendentes</button>
+    <button type="button" class="sec" id="btnFecharVoltar">Voltar</button></div>`
+  :`<p class="pequeno"><b>Todos os equipamentos deste setor foram conferidos.</b> Fechar aqui é só o resumo: se precisar, você pode voltar a este setor e alterar qualquer marcação depois.</p>
+    <div class="linha"><button type="button" id="btnFecharProximoSetor">Escolher o próximo setor</button>
+    <button type="button" class="sec" id="btnFecharVoltar">Voltar</button></div>`}`;
+ $("#ovFecharSetor").classList.add("aberto"); ligarFechar();
+ $("#btnFecharVoltar").onclick=()=>fechar("ovFecharSetor");
+ const verPendentes=$("#btnFecharVerPendentes");
+ if(verPendentes)verPendentes.onclick=()=>{
+  fechar("ovFecharSetor");
+  const busca=$("#busca"); if(busca)busca.value="";
+  const limpar=$("#limparBusca"); if(limpar)limpar.classList.add("oculto");
+  $("#fStatus").value="pendente";
+  renderLista();
+  const lista=$("#lista"); if(lista&&lista.scrollIntoView)lista.scrollIntoView({behavior:"smooth",block:"start"});
+ };
+ const proximo=$("#btnFecharProximoSetor");
+ if(proximo)proximo.onclick=()=>{
+  fechar("ovFecharSetor");
+  $("#buscaSetor").value=""; renderListaSetores();
+  $("#ovSetor").classList.add("aberto"); ligarFechar();
+ };
+}
+$("#btnFecharSetor").onclick=abrirFechamentoSetor;
+
 // ---------- Ficha ----------
 let fichaId=null;
 function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
@@ -2327,6 +2438,72 @@ function montarBackup(){
   versaoFormatoBackup:VERSAO_BACKUP,geradoEm:new Date().toISOString(),
   demonstracao:resumo.demonstracao,resumo,estado};
 }
+
+// ---------- Lembrete de backup ----------
+// A data do último backup feito NESTE aparelho fica numa chave própria,
+// junto de uma assinatura do trabalho guardado nele. O aviso em Dados
+// aparece só quando há marcações reais sem proteção: nunca fez backup,
+// ou o último foi há 7 dias ou mais E houve trabalho novo desde então
+// (assinatura diferente). Demonstração sem marcações reais não avisa.
+// Restaurar um backup conta como proteção atual: a data passa a ser a
+// da restauração, com a assinatura do que foi restaurado — o aplicativo
+// não cobra backup logo depois de restaurar.
+const CHAVE_ULTIMO_BACKUP="inventec-ultimo-backup-v1";
+function assinaturaTrabalho(){
+ const ativa=unidadeAtiva(); if(ativa)ativa.dados=S;
+ const partes=estadoUnidades.unidades
+  .filter(u=>!dadosSaoDemonstracao(u.dados))
+  .map(u=>{const d=normalizarDados(u.dados);
+   return [u.nome,u.arquivada,d.equipamentos,d.achados,d.qrMap,d.ordens,
+    d.tratativas,d.osTratativas,d.ultimoLocal,d.importacoes];});
+ const texto=JSON.stringify(partes);
+ let h=5381;
+ for(let i=0;i<texto.length;i++)h=((h<<5)+h+texto.charCodeAt(i))>>>0;
+ return h.toString(16)+"-"+texto.length;
+}
+function temMarcacoesReais(){
+ return estadoUnidades.unidades.some(u=>{
+  if(dadosSaoDemonstracao(u.dados))return false;
+  const d=normalizarDados(u.dados);
+  return d.equipamentos.some(e=>e.status&&e.status!=="pendente")
+   ||d.achados.length>0
+   ||Object.keys(d.tratativas).length>0
+   ||Object.keys(d.osTratativas).length>0;
+ });
+}
+function lerUltimoBackup(){
+ try{
+  const reg=JSON.parse(localStorage.getItem(CHAVE_ULTIMO_BACKUP)||"null");
+  if(reg&&typeof reg.em==="string"&&!isNaN(Date.parse(reg.em)))return reg;
+ }catch(e){}
+ return null;
+}
+function registrarUltimoBackup(){
+ try{localStorage.setItem(CHAVE_ULTIMO_BACKUP,
+  JSON.stringify({em:new Date().toISOString(),assinatura:assinaturaTrabalho()}));}
+ catch(e){/* sem espaço para a marca: o backup em si já foi gerado */}
+ atualizarAvisoBackup();
+}
+function atualizarAvisoBackup(){
+ const box=$("#avisoBackup"), ponto=$("#pontoBackup");
+ if(!box)return;
+ let texto="";
+ if(temMarcacoesReais()){
+  const reg=lerUltimoBackup();
+  if(!reg)texto="💾 <b>Você ainda não fez backup deste inventário.</b> Guarde um arquivo com tudo, para não perder o trabalho se algo acontecer com este aparelho.";
+  else{
+   const dias=Math.floor((Date.now()-Date.parse(reg.em))/86400000);
+   if(dias>=7&&reg.assinatura!==assinaturaTrabalho())
+    texto=`💾 <b>Seu último backup foi há ${dias} dias</b> e houve marcações novas desde então. Faça um backup para guardar o trabalho atual.`;
+  }
+ }
+ if(!texto){box.classList.add("oculto");box.innerHTML="";
+  if(ponto)ponto.classList.add("oculto");return;}
+ box.innerHTML=`${texto}<div class="linha" style="margin-top:10px"><button type="button" id="btnBackupAgora">💾 Fazer backup agora</button></div>`;
+ box.classList.remove("oculto");
+ if(ponto)ponto.classList.remove("oculto");
+ $("#btnBackupAgora").onclick=()=>$("#btnBackup").click();
+}
 $("#btnBackup").onclick=()=>{
  const backup=montarBackup();
  if(!backup.resumo.equipamentos&&!backup.resumo.achados&&!backup.resumo.ordens
@@ -2337,6 +2514,7 @@ $("#btnBackup").onclick=()=>{
  entregarArquivo(nome,JSON.stringify(backup,null,2),"application/json",
   {titulo:"✅ Backup gerado",
    dica:"Salve em Arquivos ou envie para você mesmo (WhatsApp/e-mail). Para usar em outro aparelho ou no aplicativo instalado, abra Dados → Restaurar backup e escolha este arquivo."});
+ if(!backup.demonstracao)registrarUltimoBackup();
  const info=$("#infoBackup");
  if(info)info.textContent=`Último backup gerado agora: ${backup.resumo.totalUnidades} unidade(s), ${backup.resumo.equipamentos} equipamento(s), ${backup.resumo.conferidos} conferido(s)${backup.demonstracao?" — dados de demonstração":""}.`;
 };
@@ -2435,6 +2613,7 @@ function aplicarBackup(validado){
  const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
  atualizarBuscaDoSetor("");
  fechar("ovBackup"); render();
+ if(!validado.resumo.demonstracao)registrarUltimoBackup();
  const r=validado.resumo,info=$("#infoBackup");
  if(info)info.textContent=`✅ Backup restaurado: ${r.totalUnidades} unidade(s), ${r.equipamentos} equipamento(s), ${r.conferidos} conferido(s). Uma cópia automática dos dados anteriores ficou guardada neste aparelho.`;
  alert(`✅ Backup restaurado!\n${r.totalUnidades} unidade(s) · ${r.equipamentos} equipamento(s) · ${r.conferidos} conferido(s).\n\nUma cópia automática dos dados que estavam neste aparelho ficou guardada, para segurança.`);

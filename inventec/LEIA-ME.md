@@ -101,6 +101,28 @@ feito no navegador passa para o aplicativo instalado na tela de
 início, ou de um celular para outro. Nada sai do aparelho além do
 arquivo que você mesmo salva ou compartilha — não há servidor.
 
+O aplicativo lembra a data do último backup feito neste aparelho. Se
+você já tem marcações e nunca fez backup — ou o último foi há **7 dias
+ou mais** e houve trabalho novo desde então — aparece um aviso discreto
+em **Dados → 5 · Cópia de segurança** (com um pontinho na aba Dados),
+com botão direto para fazer backup. Restaurar um backup conta como
+proteção atual, então o aviso não cobra logo depois de restaurar.
+Quem só está explorando a demonstração não vê aviso nenhum.
+
+## Fechamento guiado do setor
+
+Com um setor selecionado na **Conferência**, o botão **Fechar setor —
+ver resumo** mostra o fechamento daquele setor: total, conferidos
+(encontrados + não encontrados), ainda sem conferir, encontrados, não
+encontrados, equipamentos de outros setores encontrados ali,
+equipamentos do setor encontrados em outro setor, pendências abertas
+(sem tag/preventiva/calibração/TSE) e o percentual do setor. Se ainda
+faltar conferir algum, o resumo avisa quantos faltam e o botão **Ver
+pendentes** lista só eles. Se estiver tudo conferido, aparece **Setor
+concluído** e o caminho para escolher o próximo setor. Fechar é só o
+resumo — não trava nada: voltar ao setor e alterar qualquer marcação
+depois continua possível.
+
 ## Registro de entrada (nome opcional)
 
 Na primeira abertura neste aparelho/navegador, o aplicativo pergunta
