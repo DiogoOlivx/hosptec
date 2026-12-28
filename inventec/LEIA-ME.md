@@ -194,9 +194,9 @@ setor ele é. Ele conta como encontrado no setor de origem, com a
 indicação de onde está, e aparece no setor onde foi achado. Marque se
 está ali **temporário** ou **definitivo**: o definitivo entra na
 lista de transferência e já nasce com a pendência de trocar a TAG.
-Em **Fora do Setor** fica o montante geral, agrupado por onde foram
-encontrados ou pelo setor de origem (dá para ver só o setor
-selecionado).
+Em **Fora do Setor** fica a lista geral, com dois controles curtos:
+**Mostrar** (Todos ou Só este setor) e **Agrupar por** (Onde está ou
+Origem).
 
 **Tratativas:** a aba reúne, por setor e no geral, as pendências
 (sem tag, sem preventiva, sem calibração, sem TSE), as

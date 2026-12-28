@@ -66,7 +66,7 @@ footer:before{content:"";display:block;width:44px;height:2px;background:var(--pe
 .molduraQR .quadro{width:min(60%,270px);aspect-ratio:1/1;border:3px solid rgba(255,255,255,.92);border-radius:26px;box-shadow:0 0 0 999px rgba(4,25,31,.20),inset 0 0 0 1px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center}
 .molduraQR svg{width:38%;height:auto;opacity:.6;filter:drop-shadow(0 1px 4px rgba(0,0,0,.55))}
 .pequeno{font-size:13px;color:var(--muted)} .outroSetor{border-left:6px solid var(--ambar)} .outroSetor h3{margin:0 0 4px} .num{font-size:26px;font-weight:800;color:var(--destaque)}
-.seg button{background:var(--trilha);color:var(--destaque);font-size:13.5px;line-height:1.3;padding:10px 8px}.seg button.ativo{background:var(--petroleo);color:#fff}
+.filtro-linha{display:flex;align-items:center;gap:8px;margin-top:8px}.filtro-linha .rotulo{flex:0 0 88px;font-size:13px;font-weight:700;color:var(--muted)}.seg{display:flex;flex:1;min-width:0;gap:3px;background:var(--trilha);border-radius:11px;padding:3px}.seg button{flex:1;min-width:0;background:transparent;color:var(--destaque);font-size:13.5px;line-height:1.25;padding:8px 6px;border-radius:8px}.seg button.ativo{background:var(--petroleo);color:#fff}.seg button:disabled{opacity:.45;cursor:default}
 .grupoAchados{margin:16px 2px 8px;font-size:15px;color:var(--destaque)}
 @media(max-width:520px){.checks{grid-template-columns:1fr}}
 html[data-tema="escuro"] button.verde{color:#052e1b}
@@ -217,16 +217,16 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 
 <section id="aba-achados" class="oculto">
  <div class="card"><h3 style="margin-top:0" id="tituloForaSetor">Fora do Setor — equipamentos em outro setor</h3>
- <p class="pequeno" id="descricaoForaSetor">Equipamento fora do setor não é somado ao setor onde foi encontrado. Ao vincular ao cadastro, o equipamento passa a constar como <b>“Encontrado em [setor onde foi encontrado]”</b>.</p>
- <button id="btnNovoAchado">➕ Registrar equipamento de outro setor</button>
- <div class="linha seg" style="margin-top:10px">
-  <button id="escopoGeral" class="ativo">Todos os setores (geral)</button>
-  <button id="escopoSetor">Só o setor selecionado</button>
- </div>
- <div class="linha seg" style="margin-top:8px">
-  <button id="agrAchado" class="ativo">Por setor onde foi encontrado</button>
-  <button id="agrOrigem">Por setor de origem</button>
+ <p class="pequeno" id="descricaoForaSetor">Equipamentos achados fora do setor de origem. Contam como encontrados na origem.</p>
+ <button id="btnNovoAchado" style="width:100%">➕ Registrar equipamento de outro setor</button>
+ <div class="filtro-linha"><span class="rotulo">Mostrar:</span><div class="seg" role="group" aria-label="Mostrar equipamentos de quais setores">
+  <button type="button" id="escopoGeral" class="ativo" aria-pressed="true">Todos</button>
+  <button type="button" id="escopoSetor" aria-pressed="false">Só este setor</button>
  </div></div>
+ <div class="filtro-linha"><span class="rotulo">Agrupar por:</span><div class="seg" role="group" aria-label="Agrupar equipamentos por">
+  <button type="button" id="agrAchado" class="ativo" aria-pressed="true">Onde está</button>
+  <button type="button" id="agrOrigem" aria-pressed="false">Origem</button>
+ </div></div></div>
  <div id="listaAchados"></div>
 </section>
 
@@ -1406,9 +1406,15 @@ let agruparAchados="achado"; // "achado" = setor onde foi encontrado · "origem"
 let escopoAchados="geral"; // "geral" = todos os setores · "setor" = só o setor selecionado
 function itemAchado(a){
  const v=S.equipamentos.find(e=>e.id===a.vinculoId);
+ // O título do grupo já diz um dos lados: agrupando por onde está, o
+ // selo mostra a origem; agrupando por origem, o selo mostra onde está.
+ // Assim o cartão não repete "achado em [setor]" várias vezes.
+ const seloLado=agruparAchados==="origem"
+  ?`<span class="selo ok">Está em: ${esc(a.setorAchado||"—")}</span>`
+  :(v?`<span class="selo">Origem: ${esc(v.setor||"—")}</span>`:"");
  return `<div class="item ${v?"existe":""}" data-id="${a.id}"><h3>${esc(a.nome||(v&&nomeCompleto(v))||"Equipamento achado")}</h3>
-  <div class="meta">TAG ${esc(a.tag||(v&&v.tag)||"—")} · achado em <b>${esc(a.setorAchado||"—")}</b>${a.local?` · local: ${esc(a.local)}`:""}${a.funcionamento?` · ${esc(a.funcionamento)}`:""}${a.serie?` · Série ${esc(a.serie)}`:""}${a.patrimonio?` · Pat. ${esc(a.patrimonio)}`:""}</div>
-  <div>${v?`<span class="selo ok">${esc(rotuloAchado(a.setorAchado))}</span><span class="selo">Origem: ${esc(v.setor||"—")}</span>`:'<span class="selo ambar">Sem cadastro correspondente</span>'}
+  <div class="meta">TAG ${esc(a.tag||(v&&v.tag)||"—")}${a.funcionamento?` · ${esc(a.funcionamento)}`:""}${a.local?` · local: ${esc(a.local)}`:""}${a.serie?` · Série ${esc(a.serie)}`:""}${a.patrimonio?` · Pat. ${esc(a.patrimonio)}`:""}</div>
+  <div>${seloLado}${v?"":'<span class="selo ambar">Sem cadastro correspondente</span>'}
   ${seloPermanencia(a)}${PEND.filter(([k])=>a[k]).map(([,r])=>`<span class="selo ambar">${r}</span>`).join("")}</div></div>`;
 }
 function renderAchados(){
@@ -1417,6 +1423,7 @@ function renderAchados(){
  // agrupados por onde foram encontrados;
  // "origem" = equipamentos de outros setores encontrados NESTE setor,
  // agrupados pelo setor de origem. Sem setor selecionado, mostra todos.
+ if(escopoAchados==="setor"&&!$("#fSetor").value)escopoAchados="geral";
  const setor=escopoAchados==="setor"?$("#fSetor").value:"";
  const porId=new Map(S.equipamentos.map(e=>[e.id,e]));
  const origemDe=a=>{const v=porId.get(a.vinculoId);return v?(v.setor||"Sem setor"):null;};
@@ -1426,22 +1433,23 @@ function renderAchados(){
  const visaoOrigem=setor
   ?S.achados.filter(a=>(a.setorAchado||"")===setor&&origemDe(a)!==setor)
   :S.achados.slice();
- $("#escopoGeral").classList.toggle("ativo",escopoAchados==="geral");
- $("#escopoSetor").classList.toggle("ativo",escopoAchados==="setor");
- $("#escopoSetor").textContent=$("#fSetor").value
-  ?`Só ${$("#fSetor").value}`:"Só o setor selecionado";
+ const marcar=(id,ativo)=>{const b=$(id);b.classList.toggle("ativo",ativo);b.setAttribute("aria-pressed",ativo?"true":"false");};
+ marcar("#escopoGeral",escopoAchados==="geral");
+ marcar("#escopoSetor",escopoAchados==="setor");
+ $("#escopoSetor").disabled=!$("#fSetor").value;
+ $("#escopoSetor").title=$("#fSetor").value?"":"Selecione um setor na Conferência para usar esta opção";
  const lista=agruparAchados==="origem"?visaoOrigem:visaoEncontrado;
- $("#agrAchado").classList.toggle("ativo",agruparAchados==="achado");
- $("#agrOrigem").classList.toggle("ativo",agruparAchados==="origem");
- $("#agrAchado").textContent=`Por setor onde foi encontrado (${visaoEncontrado.length})`;
- $("#agrOrigem").textContent=`Por setor de origem (${visaoOrigem.length})`;
+ marcar("#agrAchado",agruparAchados==="achado");
+ marcar("#agrOrigem",agruparAchados==="origem");
+ $("#agrAchado").textContent=`Onde está (${visaoEncontrado.length})`;
+ $("#agrOrigem").textContent=`Origem (${visaoOrigem.length})`;
  $("#tituloForaSetor").textContent=setor
-  ?`Fora do Setor — ${setor}`:`Fora do Setor — todos os setores (${S.achados.length})`;
+  ?`Fora do Setor — ${setor}`:`Fora do Setor (${S.achados.length})`;
  $("#descricaoForaSetor").innerHTML=!setor
-  ?'Montante geral dos equipamentos fora do setor de origem. Eles contam como <b>encontrados no setor de origem</b>, com a indicação de onde estão — não somam ao setor onde foram achados. Agrupe por onde foram encontrados ou pelo setor de origem.'
+  ?"Equipamentos achados fora do setor de origem. Contam como encontrados na origem."
   :agruparAchados==="origem"
-   ?`Equipamentos de outros setores encontrados em <b>${esc(setor)}</b>, agrupados pelo setor de origem. Não somam a este setor; contam como conferidos no setor de origem.`
-   :`Equipamentos de <b>${esc(setor)}</b> encontrados em outros setores, agrupados por onde foram encontrados. Contam como conferidos neste setor — não estão perdidos.`;
+   ?`Equipamentos de outros setores achados em <b>${esc(setor)}</b>. Contam como encontrados na origem.`
+   :`Equipamentos de <b>${esc(setor)}</b> achados em outros setores. Contam como encontrados aqui.`;
  if(!lista.length){
   $("#listaAchados").innerHTML=`<div class="card">${!setor
    ?"Nenhum equipamento fora do setor registrado."
