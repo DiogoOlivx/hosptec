@@ -142,7 +142,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .trat-item{display:flex;gap:10px;align-items:flex-start}.trat-item input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;accent-color:var(--verde);margin-top:2px}
 .trat-item.tratado{opacity:.78}.trat-item.tratado h3{text-decoration:line-through}
 .os-trat{cursor:default}.os-trat .linha{margin-top:8px}.os-trat select{flex:0 1 190px}
-.permanencia button{line-height:1.3}.sugestao-local{margin-top:6px;font-size:13px}
+.permanencia{align-items:stretch}.permanencia button{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;min-height:76px;line-height:1.25;padding:12px 10px}.permanencia .perm-titulo{display:block;font-size:16px;font-weight:700}.permanencia .perm-explicacao{display:block;font-size:12.5px;font-weight:500;color:inherit;opacity:.86}.sugestao-local{margin-top:6px;font-size:13px}
 .tabs button{font-size:13px;padding:11px 3px}
 @media(max-width:380px){.tabs button{font-size:12px}}
 /* Aviso discreto de nova versão: não bloqueia o uso, só oferece atualizar */
@@ -1247,7 +1247,7 @@ function renderOutroSetor(){
  if(!setor){box.innerHTML="";return;}
  const achados=S.achados.filter(a=>(a.setorAchado||"")===setor);
  if(!achados.length){box.innerHTML="";return;}
- box.innerHTML=`<div class="card outroSetor"><h3 id="toggleFora" style="cursor:pointer;margin:0">Fora do Setor — encontrados aqui: ${achados.length} <span id="setaFora">▸</span></h3>
+ box.innerHTML=`<div class="card outroSetor"><h3 id="toggleFora" style="cursor:pointer;margin:0">De outros setores — encontrados aqui: ${achados.length} <span id="setaFora">▸</span></h3>
  <div id="corpoFora" class="oculto"><p class="pequeno">Não somam a este setor; contam como conferidos no setor de origem.</p>
  ${achados.length?achados.map(a=>{const v=S.equipamentos.find(e=>e.id===a.vinculoId);
   return `<div class="item existe" data-achado="${a.id}"><h3>${esc(a.nome||(v&&nomeCompleto(v))||"Equipamento achado")}</h3>
@@ -1568,8 +1568,8 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
  <div class="erroMsg oculto" id="aSetorErro">Informe o setor onde foi encontrado para salvar.</div>
  <label>Ele está aqui de forma…</label>
  <div class="linha seg permanencia">
-  <button type="button" id="aPermTemp">Temporário<br><span class="pequeno">emprestado / de passagem</span></button>
-  <button type="button" id="aPermDef">Definitivo<br><span class="pequeno">vai ficar — entra na lista de transferência</span></button>
+  <button type="button" id="aPermTemp"><span class="perm-titulo">Temporário</span><span class="perm-explicacao">emprestado ou de passagem</span></button>
+  <button type="button" id="aPermDef"><span class="perm-titulo">Definitivo</span><span class="perm-explicacao">vai ficar — lista de transferência</span></button>
  </div>
  <label>Funcionamento *</label>
  <select id="aFunc"><option value="">Selecione…</option>

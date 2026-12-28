@@ -198,7 +198,7 @@ anotações das que continuam são preservadas.
    *“Equipamento de outro setor — cadastrado em [origem], encontrado
    em [setor atual].”* e abre a ficha de pendências
    dele. Na tela do setor aparece a lista
-   **“Equipamentos de outro setor encontrados aqui: X”** (TAG,
+   **“De outros setores — encontrados aqui: X”** (TAG,
    equipamento e setor de origem, tocável para editar). Reler o mesmo
    equipamento não duplica; se ele for lido depois em outro setor, o
    local onde foi encontrado é atualizado. O achado **não** soma ao
