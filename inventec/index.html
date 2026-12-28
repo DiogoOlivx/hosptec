@@ -2940,13 +2940,13 @@ function atualizarInfoRegistroNome(){
  if(!info||!btn)return;
  const registro=lerRegistroNome();
  if(registro&&registro.nome){
-  info.textContent=`Nome informado neste aparelho: ${registro.nome}. Ele foi enviado uma única vez ao autor do aplicativo, só para ele saber quem está usando. Nenhum dado do inventário sai do celular.`;
+  info.textContent=`Nome informado neste aparelho: ${registro.nome}. Ele foi enviado uma única vez. Nenhum dado do inventário sai do celular.`;
   btn.textContent="Alterar meu nome";
  }else if(registro){
-  info.textContent="Você entrou sem informar o nome — sem problema, o aplicativo funciona igual. Se quiser se apresentar ao autor, informe agora: só o nome é enviado, uma única vez. Nenhum dado do inventário sai do celular.";
+  info.textContent="Você entrou sem informar o nome — sem problema, o aplicativo funciona igual. Se quiser, informe agora: só o nome é enviado, uma única vez. Nenhum dado do inventário sai do celular.";
   btn.textContent="Informar meu nome";
  }else{
-  info.textContent="Na primeira abertura, o aplicativo pergunta seu nome — opcional, só para o autor saber quem está usando. Nenhum dado do inventário sai do celular.";
+  info.textContent="Na primeira abertura, o aplicativo pergunta seu nome — opcional. Nenhum dado do inventário sai do celular.";
   btn.textContent="Informar meu nome";
  }
 }
@@ -2973,7 +2973,7 @@ function abrirRegistroNome(editando){
  const registro=lerRegistroNome();
  $("#folhaRegistroNome").innerHTML=`
  <h2>👋 Como você se chama?</h2>
- <p class="pequeno">É <b>opcional</b> e serve só para o autor do aplicativo saber quem está usando. Só o nome que você digitar — ou “Não informado”, se preferir não dizer — é enviado, uma única vez neste aparelho. <b>Nenhum dado do inventário sai do celular.</b></p>
+ <p class="pequeno">É <b>opcional</b>. Só o nome que você digitar — ou “Não informado”, se preferir não dizer — é enviado, uma única vez neste aparelho. <b>Nenhum dado do inventário sai do celular.</b></p>
  <label for="campoRegistroNome">Nome (opcional)</label>
  <input id="campoRegistroNome" placeholder="Ex.: Maria Silva" autocomplete="name" maxlength="80"
   value="${esc(registro?registro.nome:"")}">

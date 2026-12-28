@@ -106,8 +106,7 @@ arquivo que você mesmo salva ou compartilha — não há servidor.
 Na primeira abertura neste aparelho/navegador, o aplicativo pergunta
 **“Como você se chama?”** — nome **opcional**, com o botão **Não
 informar por enquanto**. Entrar com nome ou pular registra a entrada
-**uma única vez** num formulário do autor, que recebe um aviso por
-e-mail e assim sabe quem está usando. Só vai o nome digitado — ou
+**uma única vez**. Só vai o nome digitado — ou
 “Não informado” — e a data/hora automática do formulário: nenhum
 dado do inventário sai do celular, sem e-mail, senha ou localização.
 Sem internet, o registro fica pendente no aparelho e é enviado ao
