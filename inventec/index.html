@@ -259,6 +259,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
  <div class="card"><h3 style="margin-top:0">4 · Exportar relatório</h3>
   <div class="linha"><button id="btnExcel">⬇️ Excel (CSV)</button><button class="sec" id="btnPDF">🖨️ PDF / Imprimir</button></div>
  </div>
+ <div class="card"><h3 style="margin-top:0">5 · Cópia de segurança</h3>
+  <p class="pequeno">Guarde um arquivo com <b>tudo</b> — todas as unidades, equipamentos, marcações, achados fora do setor, etiquetas QR, OS e tratativas. Use para passar o inventário do navegador para o aplicativo instalado, trocar de celular ou se proteger se os dados do aparelho forem apagados. Nada sai do aparelho além do arquivo que você mesmo salvar ou compartilhar.</p>
+  <p class="pequeno" id="infoBackup" aria-live="polite"></p>
+  <div class="linha"><button id="btnBackup">💾 Fazer backup</button>
+  <label class="btn sec fixo" style="margin:0">↩️ Restaurar backup<input id="arqBackup" type="file" accept=".json,application/json" class="oculto"></label></div>
+ </div>
  <div class="card"><h3 style="margin-top:0">Recomeçar</h3>
   <p class="pequeno">Apaga base, marcações, registros de fora do setor, etiquetas QR e ordens de serviço <b>somente da unidade ativa</b>. As outras unidades não são tocadas.</p>
   <button class="vermelho" id="btnLimpar">🗑️ Limpar esta unidade e recomeçar</button>
@@ -286,6 +292,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <div class="overlay" id="ovFicha"><div class="folha" id="folhaFicha"></div></div>
 <div class="overlay" id="ovAchado"><div class="folha" id="folhaAchado"></div></div>
 <div class="overlay" id="ovRelatorio"><div class="folha" id="folhaRelatorio"></div></div>
+<div class="overlay" id="ovBackup"><div class="folha" id="folhaBackup"></div></div>
 <div class="overlay" id="ovJaEncontrado"><div class="folha" id="folhaJaEncontrado"></div></div>
 <div class="overlay" id="ovQR"><div class="folha">
  <button class="fechar" data-fechar="ovQR">✕</button><h2>Ler QR Code</h2>
@@ -2194,14 +2201,15 @@ function baixar(nome,conteudo,tipo){const a=document.createElement("a");
  setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 // Entrega com retorno na tela: no iPhone o download automático falha em silêncio,
 // então mostra "Relatório gerado" e oferece o compartilhamento do aparelho.
-async function entregarArquivo(nome,conteudo,tipo){
+async function entregarArquivo(nome,conteudo,tipo,opcoes){
+ opcoes=opcoes||{};
  const arquivo=new File([conteudo],nome,{type:tipo});
  const kb=Math.max(1,Math.round(arquivo.size/1024));
  const podeCompartilhar=!!(navigator.canShare&&navigator.canShare({files:[arquivo]}));
  $("#folhaRelatorio").innerHTML=`<button class="fechar" data-fechar="ovRelatorio">✕</button>
-  <h2>✅ Relatório gerado</h2>
+  <h2>${esc(opcoes.titulo||"✅ Relatório gerado")}</h2>
   <p><strong>${esc(nome)}</strong> (${kb} KB)</p>
-  <p class="dica">Salve em Arquivos ou envie por WhatsApp/e-mail pelo compartilhamento do aparelho.</p>
+  <p class="dica">${esc(opcoes.dica||"Salve em Arquivos ou envie por WhatsApp/e-mail pelo compartilhamento do aparelho.")}</p>
   ${podeCompartilhar?'<button id="rCompartilhar">📤 Salvar ou compartilhar</button>':""}
   <button class="sec" id="rBaixar">⬇️ Baixar arquivo</button>
   <button class="sec" id="rFechar">Fechar</button>`;
@@ -2232,6 +2240,197 @@ $("#btnLimpar").onclick=()=>{if(confirm(`Apagar base, marcações, registros de 
  S.osTratativas={}; S.ultimoLocal={};
  S.guia={iniciado:true,unidadeNomeada:!unidadePrecisaNome(unidadeAtiva())};
  mapaOS=null; salvar(); render();}};
+// ---------- Cópia de segurança (backup e restaurar) ----------
+// Arquivo único JSON com TODAS as unidades, para passar o inventário do
+// navegador para o aplicativo instalado, trocar de aparelho ou recuperar
+// se os dados locais forem apagados. Sem servidor: nada sai do aparelho
+// além do arquivo que a pessoa salva/compartilha. Restaurar valida o
+// arquivo e mostra o resumo antes de tocar em qualquer dado; antes de
+// substituir, guarda cópia automática datada dos dados atuais.
+const VERSAO_BACKUP=1;
+const dadosSaoDemonstracao=d=>{const dados=normalizarDados(d);
+ return !!(dados.guia.demonstracao
+  ||(dados.equipamentos.length&&dados.equipamentos.every(e=>/^DEMO-/i.test(e.tag||""))));};
+const unidadeTemTrabalho=u=>{const d=normalizarDados(u&&u.dados);
+ return !!(d.equipamentos.length||d.achados.length||d.ordens.length||Object.keys(d.qrMap).length);};
+function resumoUnidadeBackup(u){
+ const d=normalizarDados(u.dados), prog=progressoDados(d);
+ return {nome:u.nome||"",nomeConfirmado:!!u.nomeConfirmado,arquivada:!!u.arquivada,
+  demonstracao:dadosSaoDemonstracao(d),equipamentos:prog.total,conferidos:prog.conferidos,
+  setores:prog.setores,achados:d.achados.length,etiquetas:Object.keys(d.qrMap).length,
+  ordens:d.ordens.length};
+}
+function resumoEstadoBackup(estado){
+ const unidades=estado.unidades.map(resumoUnidadeBackup);
+ const soma=k=>unidades.reduce((t,u)=>t+u[k],0);
+ return {unidades,totalUnidades:unidades.length,
+  arquivadas:unidades.filter(u=>u.arquivada).length,
+  equipamentos:soma("equipamentos"),conferidos:soma("conferidos"),
+  achados:soma("achados"),etiquetas:soma("etiquetas"),ordens:soma("ordens"),
+  // Demonstração "pura": só há dados de demonstração, nenhum trabalho real.
+  demonstracao:unidades.some(u=>u.demonstracao&&u.equipamentos>0)
+   &&!estado.unidades.some(u=>unidadeTemTrabalho(u)&&!dadosSaoDemonstracao(u.dados)),
+  temDemonstracao:unidades.some(u=>u.demonstracao)};
+}
+function montarBackup(){
+ const ativa=unidadeAtiva(); if(ativa)ativa.dados=S;
+ const estado=JSON.parse(JSON.stringify(estadoUnidades));
+ const resumo=resumoEstadoBackup(estado);
+ return {aplicativo:"HospTec - InvenTec",tipo:"backup-inventec",
+  versaoFormatoBackup:VERSAO_BACKUP,geradoEm:new Date().toISOString(),
+  demonstracao:resumo.demonstracao,resumo,estado};
+}
+$("#btnBackup").onclick=()=>{
+ const backup=montarBackup();
+ if(!backup.resumo.equipamentos&&!backup.resumo.achados&&!backup.resumo.ordens
+    &&!backup.resumo.etiquetas)
+  return alert("Ainda não há inventário para guardar neste aparelho. Importe os equipamentos primeiro — ou restaure um backup feito em outro lugar.");
+ const agora=new Date(),pad=n=>String(n).padStart(2,"0");
+ const nome=`inventec-backup${backup.demonstracao?"-demonstracao":""}-${agora.getFullYear()}-${pad(agora.getMonth()+1)}-${pad(agora.getDate())}.json`;
+ entregarArquivo(nome,JSON.stringify(backup,null,2),"application/json",
+  {titulo:"✅ Backup gerado",
+   dica:"Salve em Arquivos ou envie para você mesmo (WhatsApp/e-mail). Para usar em outro aparelho ou no aplicativo instalado, abra Dados → Restaurar backup e escolha este arquivo."});
+ const info=$("#infoBackup");
+ if(info)info.textContent=`Último backup gerado agora: ${backup.resumo.totalUnidades} unidade(s), ${backup.resumo.equipamentos} equipamento(s), ${backup.resumo.conferidos} conferido(s)${backup.demonstracao?" — dados de demonstração":""}.`;
+};
+// Valida e normaliza um backup SEM tocar nos dados atuais. Aceita o
+// formato atual, o estado v2 puro e o formato antigo pré-unidades
+// (convertido para uma unidade ainda sem nome). Qualquer outra coisa é
+// recusada com mensagem simples.
+function validarBackup(obj){
+ const recusar=msg=>{throw new Error(msg);};
+ if(!obj||typeof obj!=="object"||Array.isArray(obj))
+  recusar("Este arquivo não é um backup do InvenTec. Nada foi alterado.");
+ let estadoBruto=null,geradoEm="",origem="";
+ if(obj.tipo==="backup-inventec"){
+  const versao=Number(obj.versaoFormatoBackup||1);
+  if(!isFinite(versao)||versao<1)recusar("Este backup está danificado. Nada foi alterado.");
+  if(versao>VERSAO_BACKUP)
+   recusar("Este backup foi feito por uma versão mais nova do aplicativo. Atualize o InvenTec e tente de novo. Nada foi alterado.");
+  estadoBruto=obj.estado; geradoEm=String(obj.geradoEm||""); origem="backup";
+ }else if(obj.tipo){
+  recusar("Este arquivo é de outro aplicativo, não é um backup do InvenTec. Nada foi alterado.");
+ }else if(obj.versao===2&&Array.isArray(obj.unidades)){
+  estadoBruto=obj; origem="backup";
+ }else if(Array.isArray(obj.equipamentos)){
+  // Formato antigo, de antes das unidades: vira uma unidade sem nome.
+  const unidade=novaUnidade("",obj,false);
+  estadoBruto={versao:2,unidadeAtivaId:unidade.id,unidades:[unidade]};
+  origem="antigo";
+ }else recusar("Este arquivo não é um backup do InvenTec. Nada foi alterado.");
+ if(!estadoBruto||typeof estadoBruto!=="object"||estadoBruto.versao!==2
+    ||!Array.isArray(estadoBruto.unidades)||!estadoBruto.unidades.length)
+  recusar("Este backup está danificado ou incompleto. Nada foi alterado.");
+ const ids=new Set();
+ const unidades=estadoBruto.unidades.map(u=>{
+  if(!u||typeof u!=="object"||Array.isArray(u)
+     ||!u.dados||typeof u.dados!=="object"||Array.isArray(u.dados))
+   recusar("Este backup está danificado ou incompleto. Nada foi alterado.");
+  ["equipamentos","achados","ordens"].forEach(k=>{
+   if(u.dados[k]!==undefined&&!Array.isArray(u.dados[k]))
+    recusar("Este backup está danificado ou incompleto. Nada foi alterado.");});
+  if(u.dados.qrMap!==undefined&&(typeof u.dados.qrMap!=="object"
+     ||u.dados.qrMap===null||Array.isArray(u.dados.qrMap)))
+   recusar("Este backup está danificado ou incompleto. Nada foi alterado.");
+  if((u.dados.equipamentos||[]).some(e=>!e||typeof e!=="object"||Array.isArray(e))
+     ||(u.dados.achados||[]).some(a=>!a||typeof a!=="object"||Array.isArray(a))
+     ||(u.dados.ordens||[]).some(o=>!o||typeof o!=="object"||Array.isArray(o)))
+   recusar("Este backup está danificado ou incompleto. Nada foi alterado.");
+  const dados=normalizarDados(JSON.parse(JSON.stringify(u.dados)));
+  const nome=String(u.nome||"").trim();
+  const nomeConfirmado=u.nomeConfirmado===true
+   ||(nome!==""&&(nome!=="Unidade 1"||!!dados.guia.unidadeNomeada));
+  let id=String(u.id||"")||uid();
+  while(ids.has(id))id=uid();
+  ids.add(id);
+  return {id,nome,nomeConfirmado,arquivada:!!u.arquivada,
+   criadaEm:String(u.criadaEm||""),dados};
+ });
+ let ativa=unidades.find(u=>u.id===estadoBruto.unidadeAtivaId&&!u.arquivada)
+  ||unidades.find(u=>!u.arquivada);
+ if(!ativa){ativa=unidades[0]; ativa.arquivada=false;}
+ const estado={versao:2,unidadeAtivaId:ativa.id,unidades};
+ return {estado,resumo:resumoEstadoBackup(estado),geradoEm,origem};
+}
+function guardarCopiaAutomatica(){
+ // Cópia datada dos dados atuais antes de restaurar por cima. Nunca é
+ // apagada pelo aplicativo; se já existir uma do mesmo segundo, numera.
+ const ativa=unidadeAtiva(); if(ativa)ativa.dados=S;
+ let bruto=null;
+ try{bruto=localStorage.getItem(CHAVE);}catch(e){}
+ if(!bruto)bruto=JSON.stringify(estadoUnidades);
+ const agora=new Date(),pad=n=>String(n).padStart(2,"0");
+ const base=CHAVE+"-backup-"+agora.getFullYear()+pad(agora.getMonth()+1)+pad(agora.getDate())
+  +"-"+pad(agora.getHours())+pad(agora.getMinutes())+pad(agora.getSeconds());
+ let chave=base,n=2;
+ while(localStorage.getItem(chave)!==null){chave=base+"-"+n;n++;}
+ localStorage.setItem(chave,bruto);
+ return chave;
+}
+function aplicarBackup(validado){
+ let chaveCopia;
+ try{chaveCopia=guardarCopiaAutomatica();}
+ catch(e){
+  alert("Não consegui guardar a cópia automática dos dados atuais (espaço do aparelho cheio?), então nada foi restaurado. Faça um backup dos dados atuais primeiro e tente de novo.");
+  return false;
+ }
+ const estadoAnterior=estadoUnidades,SAnterior=S;
+ estadoUnidades=validado.estado;
+ S=unidadeAtiva().dados; mapaOS=null;
+ try{localStorage.setItem(CHAVE,JSON.stringify(estadoUnidades));}
+ catch(e){
+  estadoUnidades=estadoAnterior; S=SAnterior; mapaOS=null;
+  alert("Não foi possível gravar o backup neste aparelho: "+e.message+"\nNada foi alterado.");
+  return false;
+ }
+ const busca=$("#busca"); if(busca)busca.value="";
+ const fSetor=$("#fSetor"); if(fSetor)fSetor.value="";
+ const fStatus=$("#fStatus"); if(fStatus)fStatus.value="";
+ prefixoAutomatico=null;
+ fechar("ovBackup"); render();
+ const r=validado.resumo,info=$("#infoBackup");
+ if(info)info.textContent=`✅ Backup restaurado: ${r.totalUnidades} unidade(s), ${r.equipamentos} equipamento(s), ${r.conferidos} conferido(s). Uma cópia automática dos dados anteriores ficou guardada neste aparelho.`;
+ alert(`✅ Backup restaurado!\n${r.totalUnidades} unidade(s) · ${r.equipamentos} equipamento(s) · ${r.conferidos} conferido(s).\n\nUma cópia automática dos dados que estavam neste aparelho ficou guardada, para segurança.`);
+ if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
+ return true;
+}
+function mostrarResumoBackup(validado){
+ const r=validado.resumo;
+ const atual=resumoEstadoBackup(estadoUnidades);
+ const dataBackup=validado.geradoEm&&!isNaN(Date.parse(validado.geradoEm))
+  ?new Date(validado.geradoEm).toLocaleString("pt-BR"):"data não informada";
+ const linhaUnidade=u=>`<li><b>${esc(u.nome||"Unidade ainda sem nome")}</b>${u.arquivada?" (arquivada)":""}${u.demonstracao?" · demonstração":""} — ${u.equipamentos} equipamento(s), ${u.conferidos} conferido(s)${u.etiquetas?`, ${u.etiquetas} etiqueta(s) QR`:""}${u.ordens?`, ${u.ordens} OS`:""}${u.achados?`, ${u.achados} achado(s) fora do setor`:""}</li>`;
+ // Segurança: demonstração nunca apaga trabalho real.
+ const demoSobreReal=r.demonstracao
+  &&estadoUnidades.unidades.some(u=>unidadeTemTrabalho(u)&&!dadosSaoDemonstracao(u.dados));
+ $("#folhaBackup").innerHTML=`<button class="fechar" data-fechar="ovBackup">✕</button>
+  <h2>↩️ Restaurar backup</h2>
+  <p class="pequeno">Backup feito em <b>${esc(dataBackup)}</b>${validado.origem==="antigo"?" (formato antigo, de antes das unidades — vira uma unidade para você nomear)":""}${r.demonstracao?" · <b>dados de demonstração</b>":""}:</p>
+  <ul class="pequeno" style="margin:6px 0;padding-left:18px">${r.unidades.map(linhaUnidade).join("")}</ul>
+  <p class="pequeno">Total: <b>${r.totalUnidades} unidade(s)</b> · ${r.equipamentos} equipamento(s) · ${r.conferidos} conferido(s).</p>
+  ${demoSobreReal
+   ?`<p class="pequeno"><b>Este backup é só de demonstração e neste aparelho há um inventário de verdade.</b> Para proteger seu trabalho, a restauração foi recusada — demonstração não apaga inventário real.</p>
+     <div class="linha" style="margin-top:12px"><button type="button" class="sec" id="btnBackupFechar">Entendi, fechar</button></div>`
+   :`<p class="pequeno">⚠️ Restaurar <b>substitui todos os dados atuais deste aparelho</b> (${atual.totalUnidades} unidade(s), ${atual.equipamentos} equipamento(s), ${atual.conferidos} conferido(s)) pelos dados do backup. Antes de substituir, o aplicativo guarda uma cópia automática dos dados atuais neste aparelho.</p>
+     <div class="linha" style="margin-top:12px"><button type="button" id="btnBackupRestaurar">Restaurar neste aparelho</button>
+     <button type="button" class="sec" id="btnBackupFechar">Cancelar</button></div>`}`;
+ $("#ovBackup").classList.add("aberto"); ligarFechar();
+ $("#btnBackupFechar").onclick=()=>fechar("ovBackup");
+ const btnRestaurar=$("#btnBackupRestaurar");
+ if(btnRestaurar)btnRestaurar.onclick=()=>aplicarBackup(validado);
+}
+$("#arqBackup").addEventListener("change",async ev=>{
+ const arq=ev.target.files[0]; ev.target.value="";
+ if(!arq)return;
+ let obj;
+ try{obj=JSON.parse(await arq.text());}
+ catch(e){
+  alert("Não consegui ler este arquivo: ele não é um backup do InvenTec (ou está danificado). Nada foi alterado.");
+  return;
+ }
+ try{mostrarResumoBackup(validarBackup(obj));}
+ catch(e){alert(e.message||"Este arquivo não é um backup do InvenTec. Nada foi alterado.");}
+});
 // ---------- Exportação ----------
 const nomeUnidadeRelatorio=()=>ehDemonstracao()
  ?(unidadePrecisaNome(unidadeAtiva())?"Demonstração (sem unidade cadastrada)"
@@ -2594,6 +2793,7 @@ render();
 if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
 // Acesso programático mínimo (testes e suporte), sem expor dados de outras
 // unidades além dos metadados e do progresso.
+window.InvenTecBackup={montar:montarBackup,validar:validarBackup};
 window.InvenTecUnidades={
  listar:()=>estadoUnidades.unidades.map(u=>({id:u.id,nome:u.nome,nomeConfirmado:!!u.nomeConfirmado,arquivada:u.arquivada,
   ativa:u.id===estadoUnidades.unidadeAtivaId,progresso:progressoDados(u.dados)})),

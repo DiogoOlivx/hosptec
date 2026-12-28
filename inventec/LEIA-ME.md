@@ -84,6 +84,23 @@ parou. Enquanto não cadastra, um aviso discreto no topo abre o
 cadastro ao toque. Quem já tem as unidades nomeadas continua como
 está, sem tela nova.
 
+## Cópia de segurança (backup e restaurar)
+
+Em **Dados → 5 · Cópia de segurança**: **Fazer backup** gera um
+arquivo único (`inventec-backup-AAAA-MM-DD.json`) com todas as
+unidades — ativas e arquivadas — equipamentos, marcações, achados
+fora do setor, etiquetas QR→TAG, OS, anotações e tratativas. Salve em
+Arquivos ou envie para você mesmo. **Restaurar backup** lê esse
+arquivo em qualquer aparelho ou navegador: valida o formato, mostra o
+resumo (unidades, equipamentos, conferidos e data) e só substitui os
+dados atuais depois da sua confirmação, guardando antes uma cópia
+automática dos dados que estavam no aparelho. Arquivo inválido ou de
+outro aplicativo é recusado sem alterar nada, e backup de
+demonstração nunca apaga um inventário real. É assim que o trabalho
+feito no navegador passa para o aplicativo instalado na tela de
+início, ou de um celular para outro. Nada sai do aparelho além do
+arquivo que você mesmo salva ou compartilha — não há servidor.
+
 ## Como usar
 
 **Primeira entrada:** cadastre o nome da unidade hospitalar e o
@@ -244,7 +261,16 @@ sobrevive a fechar o aplicativo. Para zerar, use
   muito diferente e nada for reconhecido, o aplicativo avisa e não
   importa nada — nesse caso, use o CSV `Código;TAG`.
 - **Os dados são locais por aparelho**: não há sincronização entre
-  celulares nem backup automático. Exporte o relatório ao fim de cada
-  setor/dia como cópia de segurança.
+  celulares nem backup automático — inclusive, o que você digita
+  abrindo pelo navegador (por exemplo, dentro do Instagram) não vai
+  sozinho para o aplicativo instalado na tela de início. Use
+  **Dados → Cópia de segurança → Fazer backup** para guardar um
+  arquivo com tudo (todas as unidades, equipamentos, marcações,
+  achados, etiquetas QR, OS e tratativas) e **Restaurar backup** no
+  outro lugar ou aparelho. Ao restaurar, o aplicativo mostra o resumo
+  do backup antes de confirmar, avisa que substitui os dados atuais
+  daquele aparelho e guarda uma cópia automática dos dados anteriores.
+  Backup de demonstração não apaga inventário real. Faça backup ao
+  fim de cada setor/dia, junto com o relatório.
 - O PDF é gerado pela janela de impressão do navegador; o visual pode
   variar um pouco entre Android e iPhone.
