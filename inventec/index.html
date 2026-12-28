@@ -278,6 +278,10 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
   <div class="linha"><button id="btnBackup">💾 Fazer backup</button>
   <label class="btn sec fixo" style="margin:0">↩️ Restaurar backup<input id="arqBackup" type="file" accept=".json,application/json" class="oculto"></label></div>
  </div>
+ <div class="card"><h3 style="margin-top:0">6 · Seu nome (opcional)</h3>
+  <p class="pequeno" id="infoRegistroNome" aria-live="polite"></p>
+  <div class="linha"><button class="sec" id="btnRegistroNome">Informar meu nome</button></div>
+ </div>
  <div class="card"><h3 style="margin-top:0">Recomeçar</h3>
   <p class="pequeno">Apaga base, marcações, registros de fora do setor, etiquetas QR e ordens de serviço <b>somente da unidade ativa</b>. As outras unidades não são tocadas.</p>
   <button class="vermelho" id="btnLimpar">🗑️ Limpar esta unidade e recomeçar</button>
@@ -287,6 +291,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </main>
 
 <div class="overlay" id="ovGuia"><div class="folha" id="folhaGuia"></div></div>
+<div class="overlay" id="ovRegistroNome"><div class="folha" id="folhaRegistroNome"></div></div>
 <div class="overlay" id="ovUnidades"><div class="folha" id="folhaUnidades"></div></div>
 <div class="overlay" id="ovSetor"><div class="folha">
  <button class="fechar" data-fechar="ovSetor">✕</button><h2>Setor</h2>
@@ -1170,7 +1175,7 @@ function render(){
   $("#barraSetor").style.width=pctSetor+"%";
   boxSetor.classList.remove("oculto");
  }else boxSetor.classList.add("oculto");
- renderUnidadeBarra();
+ renderUnidadeBarra(); atualizarInfoRegistroNome();
  renderLista(); renderAchados(); renderGuiaDados(); renderTratativas();
 }
 const correspondeBusca=(e,q)=>[e.tag,e.nome,e.modelo,e.fabricante,e.serie,e.patrimonio]
@@ -1528,7 +1533,9 @@ function fechar(id,salvarPendente){
  if(salvarPendente&&pendente)pendente();
  $("#"+id).classList.remove("aberto"); if(id==="ovQR")pararCamera();}
 function ligarFechar(){$$("[data-fechar]").forEach(b=>b.onclick=()=>fechar(b.dataset.fechar,true));}
-$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target!==ov)return; if(ov.id==="ovGuia")aposCadastrarNome=null; fechar(ov.id,true); if(ov.id==="ovGuia")render();}));
+$$(".overlay").forEach(ov=>ov.addEventListener("click",ev=>{if(ev.target!==ov)return;
+ if(ov.id==="ovRegistroNome"){responderRegistroNome("");return;}
+ if(ov.id==="ovGuia")aposCadastrarNome=null; fechar(ov.id,true); if(ov.id==="ovGuia")render();}));
 // ---------- Achados ----------
 let achadoEditando=null;
 function sugerirVinculo(a){
@@ -2902,8 +2909,116 @@ document.addEventListener("visibilitychange",()=>{
   else if(ev.key==="ArrowRight"||ev.key==="End"){ev.preventDefault();definirTema("escuro");}
  });
 })();
+
+// ---------- Registro de entrada (nome opcional) ----------
+// Controle simples pedido pelo autor: na primeira abertura neste
+// aparelho/navegador, pergunta o nome (opcional, com "Não informar por
+// enquanto") e registra a entrada uma única vez num formulário do
+// autor, que o avisa por e-mail. Só vai o nome digitado — ou
+// "Não informado" — e o carimbo automático do formulário. Nenhum dado
+// do inventário sai do celular. Sem internet, o registro fica pendente
+// neste aparelho e é enviado ao abrir/voltar com internet, sem travar
+// o uso nem mostrar erro. Vale também para quem já usava o app e para
+// quem só vai explorar a demonstração: é o registro da entrada no app.
+const CHAVE_REGISTRO_NOME="inventec-registro-entrada-v1";
+const URL_REGISTRO_NOME="https://docs.google.com/forms/d/e/1FAIpQLSewkLTHycdpxZbouoy3rTlWX9-oS-PLI0oRKoaXOLmD5xPOew/formResponse";
+const CAMPO_REGISTRO_NOME="entry.1313992848";
+let registroNomeEditando=false, enviandoRegistroNome=false;
+function lerRegistroNome(){
+ try{
+  const r=JSON.parse(localStorage.getItem(CHAVE_REGISTRO_NOME)||"null");
+  if(r&&typeof r==="object"&&r.respondido)
+   return {respondido:true,nome:String(r.nome||""),pendente:!!r.pendente};
+ }catch(e){}
+ return null;
+}
+function gravarRegistroNome(registro){
+ try{localStorage.setItem(CHAVE_REGISTRO_NOME,JSON.stringify(registro));}catch(e){}
+}
+function atualizarInfoRegistroNome(){
+ const info=$("#infoRegistroNome"), btn=$("#btnRegistroNome");
+ if(!info||!btn)return;
+ const registro=lerRegistroNome();
+ if(registro&&registro.nome){
+  info.textContent=`Nome informado neste aparelho: ${registro.nome}. Ele foi enviado uma única vez ao autor do aplicativo, só para ele saber quem está usando. Nenhum dado do inventário sai do celular.`;
+  btn.textContent="Alterar meu nome";
+ }else if(registro){
+  info.textContent="Você entrou sem informar o nome — sem problema, o aplicativo funciona igual. Se quiser se apresentar ao autor, informe agora: só o nome é enviado, uma única vez. Nenhum dado do inventário sai do celular.";
+  btn.textContent="Informar meu nome";
+ }else{
+  info.textContent="Na primeira abertura, o aplicativo pergunta seu nome — opcional, só para o autor saber quem está usando. Nenhum dado do inventário sai do celular.";
+  btn.textContent="Informar meu nome";
+ }
+}
+function tentarEnviarRegistroNome(){
+ const registro=lerRegistroNome();
+ if(!registro||!registro.pendente||enviandoRegistroNome)return;
+ if(navigator.onLine===false)return; // fica pendente para a próxima volta com internet
+ enviandoRegistroNome=true;
+ const corpo=new URLSearchParams();
+ corpo.set(CAMPO_REGISTRO_NOME,registro.nome||"Não informado");
+ fetch(URL_REGISTRO_NOME,{method:"POST",mode:"no-cors",keepalive:true,
+  headers:{"Content-Type":"application/x-www-form-urlencoded"},body:corpo.toString()})
+ .then(()=>{
+  const atual=lerRegistroNome();
+  if(atual&&atual.pendente&&atual.nome===registro.nome){
+   atual.pendente=false; gravarRegistroNome(atual);
+  }
+ })
+ .catch(()=>{/* sem internet/serviço fora: continua pendente, sem erro na tela */})
+ .finally(()=>{enviandoRegistroNome=false;});
+}
+function abrirRegistroNome(editando){
+ registroNomeEditando=!!editando;
+ const registro=lerRegistroNome();
+ $("#folhaRegistroNome").innerHTML=`
+ <h2>👋 Como você se chama?</h2>
+ <p class="pequeno">É <b>opcional</b> e serve só para o autor do aplicativo saber quem está usando. Só o nome que você digitar — ou “Não informado”, se preferir não dizer — é enviado, uma única vez neste aparelho. <b>Nenhum dado do inventário sai do celular.</b></p>
+ <label for="campoRegistroNome">Nome (opcional)</label>
+ <input id="campoRegistroNome" placeholder="Ex.: Maria Silva" autocomplete="name" maxlength="80"
+  value="${esc(registro?registro.nome:"")}">
+ <div class="linha" style="margin-top:12px"><button type="button" id="btnRegistroEntrar">${registroNomeEditando?"Salvar nome":"Entrar"}</button>
+ <button type="button" class="sec" id="btnRegistroPular">${registroNomeEditando?"Agora não":"Não informar por enquanto"}</button></div>`;
+ $("#ovRegistroNome").classList.add("aberto");
+ const campo=$("#campoRegistroNome"); if(campo)campo.focus();
+ $("#btnRegistroEntrar").onclick=()=>responderRegistroNome(campo?campo.value:"");
+ $("#btnRegistroPular").onclick=()=>responderRegistroNome("");
+ if(campo)campo.addEventListener("keydown",ev=>{if(ev.key==="Enter")responderRegistroNome(campo.value);});
+}
+function responderRegistroNome(nomeBruto){
+ const nome=String(nomeBruto||"").trim().replace(/\s+/g," ").slice(0,80);
+ const editando=registroNomeEditando; registroNomeEditando=false;
+ fechar("ovRegistroNome");
+ if(editando){
+  // Informar/alterar depois: nome novo gera um registro novo; pular em
+  // edição só fecha, sem enviar nada de novo.
+  const atual=lerRegistroNome();
+  if(nome&&(!atual||atual.nome!==nome)){
+   gravarRegistroNome({respondido:true,nome,pendente:true});
+   tentarEnviarRegistroNome();
+  }
+  render(); return;
+ }
+ // Primeira vez: entrar com nome ou pular registra uma vez só.
+ gravarRegistroNome({respondido:true,nome,pendente:true});
+ tentarEnviarRegistroNome();
+ render();
+ // Depois do nome, segue o fluxo normal de abertura (cadastro da unidade).
+ if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
+}
+$("#btnRegistroNome").onclick=()=>abrirRegistroNome(!!lerRegistroNome());
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")tentarEnviarRegistroNome();
+});
+window.addEventListener("focus",tentarEnviarRegistroNome);
+window.addEventListener("online",tentarEnviarRegistroNome);
+// ---------- Fim do registro de entrada ----------
 render();
-if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
+if(!lerRegistroNome())abrirRegistroNome(false);
+else{
+ tentarEnviarRegistroNome(); // registro pendente de uma abertura sem internet
+ if(unidadePrecisaNome(unidadeAtiva()))abrirCadastroNomeUnidade();
+}
 // Acesso programático mínimo (testes e suporte), sem expor dados de outras
 // unidades além dos metadados e do progresso.
 window.InvenTecBackup={montar:montarBackup,validar:validarBackup};

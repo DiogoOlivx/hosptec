@@ -101,6 +101,22 @@ feito no navegador passa para o aplicativo instalado na tela de
 início, ou de um celular para outro. Nada sai do aparelho além do
 arquivo que você mesmo salva ou compartilha — não há servidor.
 
+## Registro de entrada (nome opcional)
+
+Na primeira abertura neste aparelho/navegador, o aplicativo pergunta
+**“Como você se chama?”** — nome **opcional**, com o botão **Não
+informar por enquanto**. Entrar com nome ou pular registra a entrada
+**uma única vez** num formulário do autor, que recebe um aviso por
+e-mail e assim sabe quem está usando. Só vai o nome digitado — ou
+“Não informado” — e a data/hora automática do formulário: nenhum
+dado do inventário sai do celular, sem e-mail, senha ou localização.
+Sem internet, o registro fica pendente no aparelho e é enviado ao
+abrir/voltar com internet, sem travar o uso. Quem já usava o
+aplicativo vê a pergunta uma vez na abertura seguinte à atualização.
+Depois, em **Dados → 6 · Seu nome (opcional)**, dá para informar ou
+alterar o nome; nome novo gera um registro novo. Tocar fora da tela
+na primeira vez vale como “não informar”.
+
 ## Como usar
 
 **Primeira entrada:** cadastre o nome da unidade hospitalar e o
