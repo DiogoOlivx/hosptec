@@ -112,7 +112,15 @@ em **Agora não, só explorar**) e explore livremente, inclusive com os
 dados de demonstração: o nome da unidade só é pedido ao importar
 dados reais, salvar uma conferência ou exportar o relatório de
 verdade. Quem já usa o aplicativo e já tem a unidade nomeada não vê
-o guia de novo.
+o guia de novo. Se você tocar em **Ocultar este guia**, ele some, mas
+fica em **Dados** o botão **Mostrar guia de importação** para trazê-lo
+de volta quando quiser, com os passos já feitos marcados. Cada
+importação (equipamentos, etiquetas QR→TAG e OS pendentes) guarda a
+**data e a hora em que foi importada**, mostradas em **Dados** e no
+guia passo a passo — por exemplo, “Importado em 27/12/2026 às 21:11”.
+Reimportar atualiza a data daquela base. Bases importadas antes deste
+recurso aparecem como “data de importação não registrada”, sem data
+inventada. As datas vão junto no backup e no cabeçalho dos relatórios.
 
 **Tema dia/noite:** o aplicativo abre no tema do horário do aparelho —
 **claro (sol) das 6h às 18h, escuro (lua) das 18h às 6h** — e troca

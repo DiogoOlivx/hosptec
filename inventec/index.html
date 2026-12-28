@@ -138,6 +138,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .guia-passos{list-style:none;padding:0;margin:10px 0}.guia-passos li{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--borda)}
 .guia-passos li:last-child{border-bottom:0}.guia-marca{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--trilha);color:var(--destaque);font-weight:800}
 .guia-passos li.feito .guia-marca{background:var(--ok-fundo);color:var(--ok-texto)}
+.guia-voltar{width:100%;margin-bottom:12px;padding:10px;font-size:13.5px}
 .trat-item{display:flex;gap:10px;align-items:flex-start}.trat-item input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;accent-color:var(--verde);margin-top:2px}
 .trat-item.tratado{opacity:.78}.trat-item.tratado h3{text-decoration:line-through}
 .os-trat{cursor:default}.os-trat .linha{margin-top:8px}.os-trat select{flex:0 1 190px}
@@ -324,7 +325,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 // abertura o aplicativo pede o cadastro do nome (sem nome padrão) —
 // sem apagar nada; antes de converter, o conteúdo antigo é copiado para
 // uma chave de backup datada, que nunca é removida pelo aplicativo.
-function dadosVazios(){return {equipamentos:[],achados:[],qrMap:{},ordens:[],tratativas:{},osTratativas:{},ultimoLocal:{},guia:{}};}
+function dadosVazios(){return {equipamentos:[],achados:[],qrMap:{},ordens:[],tratativas:{},osTratativas:{},ultimoLocal:{},guia:{},importacoes:{}};}
 function normalizarDados(d){
  const dados=Object.assign(dadosVazios(),d&&typeof d==="object"?d:{});
  if(!Array.isArray(dados.equipamentos))dados.equipamentos=[];
@@ -333,8 +334,13 @@ function normalizarDados(d){
  if(!Array.isArray(dados.ordens))dados.ordens=[]; // dados antigos sem OS: lista vazia, sem perder nada
  // Campos novos (fluxo guiado, tratativas, anotações de OS, último local):
  // opcionais e aditivos — dados antigos simplesmente ganham o padrão vazio.
- ["tratativas","osTratativas","ultimoLocal","guia"].forEach(k=>{
+ ["tratativas","osTratativas","ultimoLocal","guia","importacoes"].forEach(k=>{
   if(!dados[k]||typeof dados[k]!=="object"||Array.isArray(dados[k]))dados[k]={};});
+ // Datas de importação: só guarda valores que são datas de verdade.
+ // Base importada antes deste recurso fica sem data — nunca inventa.
+ ["equipamentos","etiquetas","ordens"].forEach(k=>{
+  const v=dados.importacoes[k];
+  if(typeof v!=="string"||isNaN(Date.parse(v)))delete dados.importacoes[k];});
  return dados;
 }
 function novaUnidade(nome,dados,nomeConfirmado){
@@ -403,6 +409,22 @@ const salvar=()=>{try{
   localStorage.setItem(CHAVE,JSON.stringify(estadoUnidades));
  }catch(e){alert("Não foi possível salvar neste aparelho: "+e.message);}};
 if(conversaoPendente)salvar(); // grava já o formato novo (backup do antigo já feito)
+// ---------- Data e hora de cada importação (por unidade) ----------
+// Guardada nos dados da própria unidade (S.importacoes), então backup e
+// restauração levam as datas junto. Reimportar atualiza só aquela base.
+function registrarImportacao(chave){S.importacoes[chave]=new Date().toISOString();}
+function formatarDataHora(iso){
+ const d=new Date(iso); if(isNaN(d))return "";
+ const pad=n=>String(n).padStart(2,"0");
+ return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+// "Importado em 27/12/2026 às 21:11" — ou, para base antiga sem registro,
+// o aviso discreto de que a data não foi registrada (sem inventar data).
+function textoImportacao(chave,temDados){
+ const iso=S.importacoes&&S.importacoes[chave];
+ if(iso)return `Importado em ${formatarDataHora(iso)}.`;
+ return temDados?"Data de importação não registrada.":"";
+}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const PEND=[["semTag","Sem tag"],["semPreventiva","Sem preventiva"],["semCalibracao","Sem calibração"],["semTSE","Sem TSE"]];
@@ -453,21 +475,30 @@ function renderUnidadeBarra(){
 // Unidade nova: cadastrar o nome e cair em Dados, com a sequência de
 // importação marcada passo a passo. Quem já usa (já tem base e nunca
 // iniciou o guia) não vê nada disso. Dá para pular e explorar.
+// Ocultar não é definitivo: fica um botão discreto em Dados para
+// mostrar o guia de novo, com os passos já feitos marcados. A escolha
+// de ocultar/mostrar fica guardada por unidade.
 function guiaVisivel(){
  if(S.guia.concluido||S.guia.oculto)return false;
  return !!S.guia.iniciado||!S.equipamentos.length;
 }
 function renderGuiaDados(){
  const box=$("#guiaDados"); if(!box)return;
- if(!guiaVisivel()){box.innerHTML="";return;}
+ if(!guiaVisivel()){
+  if(S.guia.oculto&&!S.guia.concluido){
+   box.innerHTML='<button type="button" class="sec guia-voltar" id="btnGuiaMostrar">Mostrar guia de importação</button>';
+   $("#btnGuiaMostrar").onclick=()=>{S.guia.oculto=false;S.guia.iniciado=true;salvar();render();};
+  }else box.innerHTML="";
+  return;
+ }
  const nomeada=!!(unidadeAtiva()&&unidadeAtiva().nomeConfirmado);
  const passo=(feito,titulo,detalhe)=>`<li class="${feito?"feito":""}"><span class="guia-marca">${feito?"✓":"·"}</span><span><b>${titulo}</b><br><span class="pequeno">${detalhe}</span></span></li>`;
  box.innerHTML=`<div class="card"><h3 style="margin-top:0">Começar o inventário${nomeada?" — "+esc(nomeUnidadeAtiva()):""}</h3>
  <ol class="guia-passos">
  ${passo(nomeada,"Unidade cadastrada",nomeada?esc(nomeUnidadeAtiva()):"Cadastre o nome da unidade para começar.")}
- ${passo(S.equipamentos.length>0,"Importar os equipamentos",S.equipamentos.length?`${S.equipamentos.length} equipamento(s) carregado(s).`:"Passo 1, logo abaixo: CSV ou XLSX da sua base.")}
- ${passo(Object.keys(S.qrMap).length>0,"Etiquetas QR Code → TAG (se o QR guarda código interno)",Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} etiqueta(s) relacionada(s).`:"Passo 2: PDF de etiquetas ou CSV código;TAG. Se o QR já guarda a TAG, pule.")}
- ${passo(S.ordens.length>0,"OS pendentes (opcional)",S.ordens.length?`${S.ordens.length} OS em aberto carregada(s).`:"Passo 3: planilha de OS em aberto, se quiser ver as OS na ficha.")}
+ ${passo(S.equipamentos.length>0,"Importar os equipamentos",S.equipamentos.length?`${S.equipamentos.length} equipamento(s) carregado(s). ${textoImportacao("equipamentos",true)}`:"Passo 1, logo abaixo: CSV ou XLSX da sua base.")}
+ ${passo(Object.keys(S.qrMap).length>0,"Etiquetas QR Code → TAG (se o QR guarda código interno)",Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} etiqueta(s) relacionada(s). ${textoImportacao("etiquetas",true)}`:"Passo 2: PDF de etiquetas ou CSV código;TAG. Se o QR já guarda a TAG, pule.")}
+ ${passo(S.ordens.length>0,"OS pendentes (opcional)",S.ordens.length?`${S.ordens.length} OS em aberto carregada(s). ${textoImportacao("ordens",true)}`:"Passo 3: planilha de OS em aberto, se quiser ver as OS na ficha.")}
  </ol>
  <div class="linha"><button type="button" id="btnGuiaComecar" ${S.equipamentos.length?"":"disabled"}>▶ Começar a conferência</button>
  <button type="button" class="sec" id="btnGuiaOcultar">Ocultar este guia</button></div>
@@ -1104,10 +1135,10 @@ function render(){
  const osCasadas=S.ordens.filter(o=>o.tag&&tagsBaseOS.has(norm(o.tag)));
  const equipComOS=new Set(osCasadas.map(o=>norm(o.tag))).size;
  $("#infoOS").textContent=S.ordens.length
-  ?`OS em aberto carregadas: ${S.ordens.length} · ${osCasadas.length} relacionada(s) a ${equipComOS} equipamento(s) da base · ${S.ordens.length-osCasadas.length} sem equipamento correspondente na base atual.`
+  ?`OS em aberto carregadas: ${S.ordens.length} · ${osCasadas.length} relacionada(s) a ${equipComOS} equipamento(s) da base · ${S.ordens.length-osCasadas.length} sem equipamento correspondente na base atual. ${textoImportacao("ordens",true)}`
   :"Nenhuma OS em aberto carregada.";
- $("#infoQR").textContent=Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} etiqueta(s) QR→TAG carregada(s).`:"";
- $("#infoBase").textContent=total?`Base atual: ${total} equipamento(s) · ${new Set(S.equipamentos.map(e=>e.setor).filter(Boolean)).size} setor(es) reconhecido(s) · ${S.equipamentos.filter(e=>!e.setor).length} sem setor · ${S.equipamentos.filter(e=>!e.fabricante).length} sem fabricante.`:"";
+ $("#infoQR").textContent=Object.keys(S.qrMap).length?`${Object.keys(S.qrMap).length} etiqueta(s) QR→TAG carregada(s). ${textoImportacao("etiquetas",true)}`:"";
+ $("#infoBase").textContent=total?`Base atual: ${total} equipamento(s) · ${new Set(S.equipamentos.map(e=>e.setor).filter(Boolean)).size} setor(es) reconhecido(s) · ${S.equipamentos.filter(e=>!e.setor).length} sem setor · ${S.equipamentos.filter(e=>!e.fabricante).length} sem fabricante. ${textoImportacao("equipamentos",true)}`:"";
  // setor selecionado: campo oculto #fSetor guarda o valor ("" = todos);
  // se o setor sumiu da base (nova importação), volta para "Todos os setores".
  const setoresBase=new Set(S.equipamentos.map(e=>e.setor||"Sem setor"));
@@ -1877,6 +1908,7 @@ async function importarBase(arq,autorizado){
   const resumo=resumoImportacao(equipamentos,inativosIgnorados);
   if(S.equipamentos.length&&!confirm(`Importar esta base para “${nomeUnidadeAtiva()}”?\n${resumo}\n\nIsso substitui a base atual desta unidade e reinicia as marcações dela. As outras unidades não são tocadas.`))return;
   S.equipamentos=equipamentos; S.achados=[]; S.tratativas={};
+  registrarImportacao("equipamentos");
   delete S.guia.demonstracao; salvar(); render();
   alert(`✅ Base importada e separada em equipamento, modelo, fabricante e setor:\n${resumo}`);
   if(!guiaVisivel())document.querySelector('[data-aba="conf"]').click();
@@ -1996,7 +2028,7 @@ async function importarOrdens(arq,autorizado){
   if(!confirm(`Importar estas ordens de serviço em aberto?\n${resumo}\n\nIsso substitui a lista atual de OS (${S.ordens.length} carregada(s)), sem tocar na base nem nas marcações de conferência. OS que sumiram saem da fila de tratativas.`)){
    $("#infoOS").textContent="Importação de OS cancelada; a lista atual foi mantida.";
    return;}
-  S.ordens=ordens; mapaOS=null;
+  S.ordens=ordens; mapaOS=null; registrarImportacao("ordens");
   Object.keys(S.osTratativas).forEach(k=>{if(!numerosNovos.has(k))delete S.osTratativas[k];});
   salvar(); render();
   alert(`✅ Ordens de serviço em aberto importadas:\n${resumo}`);
@@ -2009,6 +2041,7 @@ async function importarEtiquetasCSV(arq,autorizado){
  try{const linhas=parseCSV(await arq.text()); let n=0;
   linhas.forEach((l,i)=>{if(i===0&&norm(l[0])==="codigo")return;
    if(l[0]&&l[1]){S.qrMap[String(l[0]).trim()]=normalizarTag(l[1]);n++;}});
+  if(n)registrarImportacao("etiquetas");
   salvar(); render(); alert(`✅ ${n} etiqueta(s) código→TAG importada(s).`);
  }catch(e){alert("Erro: "+e.message);}
 }
@@ -2180,7 +2213,7 @@ async function importarPDFEtiquetas(arq,autorizado){
   if(conflitos)resumo+=`\n${conflitos} código(s) repetido(s) com TAG diferente foram ignorados por segurança.`;
   resumo+="\n\nSalvar essas etiquetas neste aparelho?";
   if(confirm(resumo)){
-   Object.assign(S.qrMap,vinculos);salvar();render();
+   Object.assign(S.qrMap,vinculos);registrarImportacao("etiquetas");salvar();render();
    info.textContent=`✅ ${total} etiqueta(s) importada(s) do PDF.`;
    alert(`✅ ${total} etiqueta(s) código→TAG importada(s) do PDF.`);
   }else info.textContent="Importação do PDF cancelada; nenhuma etiqueta foi salva.";
@@ -2231,13 +2264,13 @@ $("#btnDemo").onclick=()=>{
   S.equipamentos.push({id:uid(),tag:"DEMO-"+String(n).padStart(3,"0"),nome:tipo+" (demonstração)",modelo:"X"+(100+n),fabricante:"Fabricante exemplo",setor,
    serie:"SN-DEMO-"+(1000+n),patrimonio:"PAT-DEMO-"+(5000+n),status:"pendente",funcionamento:"",local:"",obs:"",
    semTag:false,semPreventiva:false,semCalibracao:false,semTSE:false});}));
- S.achados=[]; S.ordens=[]; S.tratativas={}; S.osTratativas={}; S.guia={concluido:true,demonstracao:true};
+ S.achados=[]; S.ordens=[]; S.tratativas={}; S.osTratativas={}; S.importacoes={}; S.guia={concluido:true,demonstracao:true};
  mapaOS=null; salvar(); render();
  document.querySelector('[data-aba="conf"]').click();
 };
 $("#btnLimpar").onclick=()=>{if(confirm(`Apagar base, marcações, registros de fora do setor, etiquetas QR e ordens de serviço da unidade “${nomeUnidadeAtiva()}”? As outras unidades não são tocadas.`)){
  S.equipamentos=[]; S.achados=[]; S.qrMap={}; S.ordens=[]; S.tratativas={};
- S.osTratativas={}; S.ultimoLocal={};
+ S.osTratativas={}; S.ultimoLocal={}; S.importacoes={};
  S.guia={iniciado:true,unidadeNomeada:!unidadePrecisaNome(unidadeAtiva())};
  mapaOS=null; salvar(); render();}};
 // ---------- Cópia de segurança (backup e restaurar) ----------
@@ -2258,7 +2291,7 @@ function resumoUnidadeBackup(u){
  return {nome:u.nome||"",nomeConfirmado:!!u.nomeConfirmado,arquivada:!!u.arquivada,
   demonstracao:dadosSaoDemonstracao(d),equipamentos:prog.total,conferidos:prog.conferidos,
   setores:prog.setores,achados:d.achados.length,etiquetas:Object.keys(d.qrMap).length,
-  ordens:d.ordens.length};
+  ordens:d.ordens.length,importacoes:Object.assign({},d.importacoes)};
 }
 function resumoEstadoBackup(estado){
  const unidades=estado.unidades.map(resumoUnidadeBackup);
@@ -2399,7 +2432,12 @@ function mostrarResumoBackup(validado){
  const atual=resumoEstadoBackup(estadoUnidades);
  const dataBackup=validado.geradoEm&&!isNaN(Date.parse(validado.geradoEm))
   ?new Date(validado.geradoEm).toLocaleString("pt-BR"):"data não informada";
- const linhaUnidade=u=>`<li><b>${esc(u.nome||"Unidade ainda sem nome")}</b>${u.arquivada?" (arquivada)":""}${u.demonstracao?" · demonstração":""} — ${u.equipamentos} equipamento(s), ${u.conferidos} conferido(s)${u.etiquetas?`, ${u.etiquetas} etiqueta(s) QR`:""}${u.ordens?`, ${u.ordens} OS`:""}${u.achados?`, ${u.achados} achado(s) fora do setor`:""}</li>`;
+ const datasUnidade=u=>{const imp=u.importacoes||{};const partes=[];
+  if(u.equipamentos)partes.push(`equipamentos: ${imp.equipamentos?"importado em "+formatarDataHora(imp.equipamentos):"data de importação não registrada"}`);
+  if(u.etiquetas)partes.push(`etiquetas: ${imp.etiquetas?"importado em "+formatarDataHora(imp.etiquetas):"data de importação não registrada"}`);
+  if(u.ordens)partes.push(`OS: ${imp.ordens?"importado em "+formatarDataHora(imp.ordens):"data de importação não registrada"}`);
+  return partes.length?`<br><span class="pequeno">${esc(partes.join(" · "))}</span>`:"";};
+ const linhaUnidade=u=>`<li><b>${esc(u.nome||"Unidade ainda sem nome")}</b>${u.arquivada?" (arquivada)":""}${u.demonstracao?" · demonstração":""} — ${u.equipamentos} equipamento(s), ${u.conferidos} conferido(s)${u.etiquetas?`, ${u.etiquetas} etiqueta(s) QR`:""}${u.ordens?`, ${u.ordens} OS`:""}${u.achados?`, ${u.achados} achado(s) fora do setor`:""}${datasUnidade(u)}</li>`;
  // Segurança: demonstração nunca apaga trabalho real.
  const demoSobreReal=r.demonstracao
   &&estadoUnidades.unidades.some(u=>unidadeTemTrabalho(u)&&!dadosSaoDemonstracao(u.dados));
@@ -2438,6 +2476,14 @@ const nomeUnidadeRelatorio=()=>ehDemonstracao()
  :nomeUnidadeAtiva();
 const slugArquivo=texto=>String(texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
  .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"unidade";
+// Datas de importação no cabeçalho do relatório, só das bases carregadas.
+function linhasImportacaoRelatorio(){
+ const linhas=[];
+ if(S.equipamentos.length)linhas.push(`Equipamentos: ${textoImportacao("equipamentos",true)}`);
+ if(Object.keys(S.qrMap).length)linhas.push(`Etiquetas QR→TAG: ${textoImportacao("etiquetas",true)}`);
+ if(S.ordens.length)linhas.push(`OS pendentes: ${textoImportacao("ordens",true)}`);
+ return linhas;
+}
 function linhasRelatorio(){
  const vinc=new Map(S.achados.filter(a=>a.vinculoId).map(a=>[a.vinculoId,a]));
  return S.equipamentos.map(e=>{const a=vinc.get(e.id);const st=statusEfetivo(e);
@@ -2462,7 +2508,7 @@ $("#btnExcel").onclick=(ev,autorizado)=>{
   "exportar o relatório",{demonstracao:true}))return;
  const cab=["TAG","Equipamento","Modelo","Fabricante","Setor de cadastro","Nº Série","Patrimônio","Status","Setor onde foi encontrado","Permanência","Funcionamento","Local exato","Sem tag","Sem preventiva","Sem calibração","Sem TSE","Tratativas","OS em aberto","Observações"];
  const cel=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- let csv=`HospTec - InvenTec — Relatório de inventário\nUnidade: ${nomeUnidadeRelatorio()}\nGerado em: ${new Date().toLocaleString("pt-BR")}\n\n`
+ let csv=`HospTec - InvenTec — Relatório de inventário\nUnidade: ${nomeUnidadeRelatorio()}\nGerado em: ${new Date().toLocaleString("pt-BR")}\n${linhasImportacaoRelatorio().join("\n")}${linhasImportacaoRelatorio().length?"\n":""}\n`
   +cab.map(cel).join(";")+"\n"+linhasRelatorio().map(r=>
   [r.tag,r.nome,r.modelo,r.fabricante,r.setor,r.serie,r.patrimonio,r.status,r.setorAchado,r.permanencia,r.funcionamento,r.local,r.semTag,r.semPreventiva,r.semCalibracao,r.semTSE,r.tratativas,r.ordens,r.obs].map(cel).join(";")).join("\n");
  if(S.achados.length){
@@ -2538,6 +2584,7 @@ $("#btnPDF").onclick=(ev,autorizado)=>{
  <h1>HospTec - InvenTec — Inventário Tecnológico de Equipamentos Médico-Hospitalares</h1>
  <p><strong>Unidade: ${esc(nomeUnidadeRelatorio())}</strong></p>
  <p>Gerado em ${new Date().toLocaleString("pt-BR")} · ${conf} de ${total} conferidos (${total?Math.round(conf/total*100):0}%)</p>
+ ${linhasImportacaoRelatorio().length?`<p>${linhasImportacaoRelatorio().map(esc).join("<br>")}</p>`:""}
  <h2>Progresso por setor</h2><table><tr><th>Setor</th><th>Conferidos</th><th>Total</th></tr>
  ${setores.map(st=>{const d=rel.filter(r=>(r.setor||"Sem setor")===st);
   return `<tr><td>${esc(st)}</td><td>${d.filter(r=>r.status!=="Pendente").length}</td><td>${d.length}</td></tr>`;}).join("")}</table>
