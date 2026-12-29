@@ -65,6 +65,8 @@ footer:before{content:"";display:block;width:44px;height:2px;background:var(--pe
 .molduraQR{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .molduraQR .quadro{width:min(60%,270px);aspect-ratio:1/1;border:3px solid rgba(255,255,255,.92);border-radius:26px;box-shadow:0 0 0 999px rgba(4,25,31,.20),inset 0 0 0 1px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center}
 .molduraQR svg{width:38%;height:auto;opacity:.6;filter:drop-shadow(0 1px 4px rgba(0,0,0,.55))}
+.leitor-modos{margin:10px 0}.molduraQR.texto .quadro{width:92%;height:78px;aspect-ratio:auto;border-radius:18px}.molduraQR.texto svg{display:none}
+#btnLerTexto{width:100%;margin-top:10px}.ocr-resultado{margin-top:10px}.ocr-resultado .candidato{display:block;width:100%;text-align:left;background:var(--suave);color:var(--texto);border:1px solid var(--borda);border-left:6px solid var(--petroleo2);border-radius:12px;padding:11px 12px;margin-top:8px;font-weight:400}.ocr-resultado .candidato b{display:block;font-size:15px}.ocr-resultado .candidato span{display:block;color:var(--muted);font-size:13px;margin-top:2px;font-weight:400}
 .pequeno{font-size:13px;color:var(--muted)} .outroSetor{border-left:6px solid var(--ambar)} .outroSetor h3{margin:0 0 4px} .num{font-size:26px;font-weight:800;color:var(--destaque)}
 .filtro-linha{display:flex;align-items:center;gap:8px;margin-top:8px}.filtro-linha .rotulo{flex:0 0 88px;font-size:13px;font-weight:700;color:var(--muted)}.seg{display:flex;flex:1;min-width:0;gap:3px;background:var(--trilha);border-radius:11px;padding:3px}.seg button{flex:1;min-width:0;background:transparent;color:var(--destaque);font-size:13.5px;line-height:1.25;padding:8px 6px;border-radius:8px}.seg button.ativo{background:var(--petroleo);color:#fff}.seg button:disabled{opacity:.45;cursor:default}
 .grupoAchados{margin:16px 2px 8px;font-size:15px;color:var(--destaque)}
@@ -177,7 +179,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </button>
 <section class="card">
  <div class="linha" style="align-items:center"><div><div class="num" id="pct">0%</div><div class="pequeno" id="resumo">Nenhum equipamento carregado</div></div>
- <button class="fixo verde" id="btnQR">📷 Ler QR Code</button></div>
+ <button class="fixo verde" id="btnQR">📷 Ler etiqueta</button></div>
  <div class="barra" style="margin-top:10px"><div id="barra" style="width:0%"></div></div>
  <p class="pequeno" id="contadores" style="margin:8px 0 0"></p>
  <div id="progressoSetor" class="oculto" style="margin-top:12px;border-top:1px solid var(--borda);padding-top:10px">
@@ -321,14 +323,20 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 <div class="overlay" id="ovFecharSetor"><div class="folha" id="folhaFecharSetor"></div></div>
 <div class="overlay" id="ovJaEncontrado"><div class="folha" id="folhaJaEncontrado"></div></div>
 <div class="overlay" id="ovQR"><div class="folha">
- <button class="fechar" data-fechar="ovQR">✕</button><h2>Ler QR Code</h2>
- <p class="pequeno">Aponte a câmera para o QR Code da etiqueta. A câmera exige HTTPS (ou localhost).</p>
+ <button class="fechar" data-fechar="ovQR">✕</button><h2>Ler etiqueta</h2>
+ <div class="seg leitor-modos" role="group" aria-label="Modo de leitura">
+  <button type="button" data-modo-leitor="qr" aria-pressed="true">QR Code</button>
+  <button type="button" data-modo-leitor="texto" aria-pressed="false">Texto da etiqueta</button>
+ </div>
+ <p class="pequeno" id="instrucaoLeitor">Aponte a câmera para o QR Code da etiqueta. A câmera exige HTTPS (ou localhost).</p>
  <div class="videoQR-wrap">
   <video id="videoQR" playsinline muted></video>
-  <div class="molduraQR" aria-hidden="true"><div class="quadro"><svg viewBox="0 0 100 100" fill="#fff" aria-hidden="true"><rect x="10" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="22" r="4.5"/><rect x="66" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="78" cy="22" r="4.5"/><rect x="10" y="66" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="78" r="4.5"/><rect x="46" y="12" width="8" height="8" rx="2"/><rect x="46" y="28" width="8" height="8" rx="2"/><rect x="12" y="46" width="8" height="8" rx="2"/><rect x="28" y="46" width="8" height="8" rx="2"/><rect x="45" y="45" width="10" height="10" rx="2.5"/><rect x="66" y="46" width="8" height="8" rx="2"/><rect x="82" y="46" width="8" height="8" rx="2"/><rect x="52" y="66" width="9" height="9" rx="2"/><rect x="52" y="84" width="9" height="9" rx="2"/><rect x="70" y="66" width="9" height="9" rx="2"/><rect x="79" y="79" width="12" height="12" rx="3"/></svg></div></div>
+  <div class="molduraQR" id="molduraLeitor" aria-hidden="true"><div class="quadro" id="quadroLeitor"><svg viewBox="0 0 100 100" fill="#fff" aria-hidden="true"><rect x="10" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="22" r="4.5"/><rect x="66" y="10" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="78" cy="22" r="4.5"/><rect x="10" y="66" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="78" r="4.5"/><rect x="46" y="12" width="8" height="8" rx="2"/><rect x="46" y="28" width="8" height="8" rx="2"/><rect x="12" y="46" width="8" height="8" rx="2"/><rect x="28" y="46" width="8" height="8" rx="2"/><rect x="45" y="45" width="10" height="10" rx="2.5"/><rect x="66" y="46" width="8" height="8" rx="2"/><rect x="82" y="46" width="8" height="8" rx="2"/><rect x="52" y="66" width="9" height="9" rx="2"/><rect x="52" y="84" width="9" height="9" rx="2"/><rect x="70" y="66" width="9" height="9" rx="2"/><rect x="79" y="79" width="12" height="12" rx="3"/></svg></div></div>
  </div>
  <p id="msgQR" class="pequeno"></p>
- <label>Ou digite o código / TAG</label>
+ <button type="button" class="verde oculto" id="btnLerTexto">🔤 Ler texto da etiqueta</button>
+ <div id="resultadoOCR" class="ocr-resultado"></div>
+ <label id="rotuloCodigoManual">Ou digite o código / TAG</label>
  <div class="linha"><input id="codigoManual" placeholder="Ex.: TAG-001 ou código interno"><button class="fixo" id="btnCodigoManual">Buscar</button></div>
 </div></div>
 
@@ -2813,70 +2821,304 @@ $("#btnPDF").onclick=(ev,autorizado)=>{
 };
 // ---------- QR Code ----------
 let stream=null, rafQR=null;
-function resolverCodigo(codigoBruto,origem){
- const codigo=String(codigoBruto||"").trim(); if(!codigo)return;
+function resolverCodigo(codigoBruto,origem,equipamentoEscolhido){
+ const codigo=String(codigoBruto||"").trim(); if(!codigo&&!equipamentoEscolhido)return;
  const tag=S.qrMap[codigo]||codigo;
- const e=S.equipamentos.find(x=>norm(x.tag)===norm(tag))||
+ const e=equipamentoEscolhido||S.equipamentos.find(x=>norm(x.tag)===norm(tag))||
          S.equipamentos.find(x=>norm(x.patrimonio)===norm(codigo))||
          S.equipamentos.find(x=>norm(x.serie)===norm(codigo));
  fechar("ovQR");
  if(!e){alert(`Código “${codigo}” não encontrado no cadastro. Nada foi marcado.\nSe for um equipamento de outro setor, registre em Fora do Setor.`);return;}
  if(localJaEncontrado(e)){abrirAvisoJaEncontrado(e,codigo);return;}
  const setorAtual=$("#fSetor").value;
- // Pela câmera, o equipamento está diante do conferente: Encontrado já
- // vem selecionado. Digitando o código, nada vem selecionado.
- const escolhaInicial=origem==="qr"?"encontrado":"";
+ // Pela câmera (QR Code ou texto impresso), o equipamento está diante
+ // do conferente: Encontrado já vem selecionado. Digitando, nada vem.
+ const escolhaInicial=origem==="manual"?"":"encontrado";
  if(setorAtual&&(e.setor||"Sem setor")!==setorAtual){
   // Outro setor: abre a mesma ficha, preenchida e avisando a origem.
   // Nada é gravado antes do Salvar explícito.
-  abrirRegistroOutroSetor(e,codigo,{escolhaInicial,digitando:origem!=="qr"});
+  abrirRegistroOutroSetor(e,codigo,{escolhaInicial,digitando:origem==="manual"});
  }else{
-  abrirFicha(e.id,escolhaInicial,{digitando:origem!=="qr"});
+  abrirFicha(e.id,escolhaInicial,{digitando:origem==="manual"});
  }
 }
 $("#btnCodigoManual").onclick=()=>resolverCodigo($("#codigoManual").value,"manual");
 $("#codigoManual").addEventListener("keydown",ev=>{if(ev.key==="Enter")resolverCodigo(ev.target.value,"manual");});
-function pararCamera(){if(rafQR)cancelAnimationFrame(rafQR);rafQR=null;
+let modoLeitor="qr", geracaoCamera=0, leituraOCRAtual=0, workerOCR=null, promessaWorkerOCR=null;
+function pararLoopQR(){if(rafQR)cancelAnimationFrame(rafQR);rafQR=null;}
+function pararCamera(){geracaoCamera++;leituraOCRAtual++;pararLoopQR();
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
- const v=$("#videoQR"); if(v)v.srcObject=null;}
-$("#btnQR").onclick=async()=>{
- $("#ovQR").classList.add("aberto"); ligarFechar(); $("#codigoManual").value="";
- const msg=$("#msgQR"); msg.textContent="Abrindo câmera…";
+ const v=$("#videoQR"); if(v)v.srcObject=null;
+ const b=$("#btnLerTexto"); if(b)b.disabled=false;}
+function definirModoLeitor(modo){
+ modoLeitor=modo==="texto"?"texto":"qr";
+ $$("[data-modo-leitor]").forEach(b=>{
+  const ativo=b.dataset.modoLeitor===modoLeitor;
+  b.classList.toggle("ativo",ativo);b.setAttribute("aria-pressed",ativo?"true":"false");});
+ $("#molduraLeitor").classList.toggle("texto",modoLeitor==="texto");
+ $("#btnLerTexto").classList.toggle("oculto",modoLeitor!=="texto");
+ $("#resultadoOCR").innerHTML="";
+ $("#instrucaoLeitor").textContent=modoLeitor==="texto"
+  ?"Enquadre uma linha da etiqueta dentro da moldura — a TAG, o nº de patrimônio ou o nº de série — e toque em Ler texto."
+  :"Aponte a câmera para o QR Code da etiqueta. A câmera exige HTTPS (ou localhost).";
+ $("#rotuloCodigoManual").textContent=modoLeitor==="texto"
+  ?"Ou corrija / digite TAG, patrimônio ou série":"Ou digite o código / TAG";
+ $("#codigoManual").placeholder=modoLeitor==="texto"
+  ?"Ex.: ABC-3AD-CC1-123, patrimônio ou série":"Ex.: TAG-001 ou código interno";
+ if(modoLeitor==="texto"){pararLoopQR();$("#msgQR").textContent=stream?"Enquadre o texto e toque em Ler texto.":"Abrindo câmera…";}
+ else if(stream)iniciarLoopQR();
+}
+$$("[data-modo-leitor]").forEach(b=>b.onclick=()=>definirModoLeitor(b.dataset.modoLeitor));
+function iniciarLoopQR(){
+ pararLoopQR();
+ const video=$("#videoQR"), msg=$("#msgQR");
+ if(!stream||modoLeitor!=="qr"||!$("#ovQR").classList.contains("aberto"))return;
+ msg.textContent="Aponte para o QR Code…";
+ const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
+ const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d",{willReadFrequently:true});
+ const ler=async()=>{
+  if(!stream||modoLeitor!=="qr"||!$("#ovQR").classList.contains("aberto"))return;
+  try{
+   let codigoLido=null;
+   if(detector){const codigos=await detector.detect(video);
+    if(codigos.length)codigoLido=codigos[0].rawValue;}
+   else if(typeof jsQR!=="undefined"&&video.videoWidth){
+    canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    ctx.drawImage(video,0,0);
+    const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const achado=jsQR(img.data,img.width,img.height);
+    if(achado)codigoLido=achado.data;
+   }else msg.textContent="Leitor de QR não carregou (sem internet?). Digite o código abaixo.";
+   if(codigoLido)return resolverCodigo(codigoLido,"qr");
+  }catch(e){}
+  rafQR=requestAnimationFrame(ler);
+ };
+ ler();
+}
+async function abrirCameraLeitor(){
+ const msg=$("#msgQR"), geracao=++geracaoCamera;
+ if(stream){definirModoLeitor(modoLeitor);return;}
+ msg.textContent="Abrindo câmera…";
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
   msg.textContent="Câmera indisponível neste navegador/contexto (exige HTTPS). Digite o código abaixo.";return;}
  try{
   // Só vídeo, sem microfone: audio:false explícito.
   const novoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
   // Se o leitor foi fechado enquanto a câmera abria, não deixar a câmera ligada sem tela.
-  if(!$("#ovQR").classList.contains("aberto")){novoStream.getTracks().forEach(t=>t.stop());return;}
+  if(geracao!==geracaoCamera||!$("#ovQR").classList.contains("aberto")){
+   novoStream.getTracks().forEach(t=>t.stop());return;}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=novoStream;
   const video=$("#videoQR"); video.srcObject=stream; await video.play();
-  msg.textContent="Aponte para o QR Code…";
-  const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
-  const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d",{willReadFrequently:true});
-  const ler=async()=>{
-   if(!stream)return;
-   try{
-    let codigoLido=null;
-    if(detector){const codigos=await detector.detect(video);
-     if(codigos.length)codigoLido=codigos[0].rawValue;}
-    else if(typeof jsQR!=="undefined"&&video.videoWidth){
-     canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-     ctx.drawImage(video,0,0);
-     const img=ctx.getImageData(0,0,canvas.width,canvas.height);
-     const achado=jsQR(img.data,img.width,img.height);
-     if(achado)codigoLido=achado.data;
-    }else msg.textContent="Leitor de QR não carregou (sem internet?). Digite o código abaixo.";
-    if(codigoLido)return resolverCodigo(codigoLido,"qr");
-   }catch(e){}
-   rafQR=requestAnimationFrame(ler);
-  };
-  ler();
+  definirModoLeitor(modoLeitor);
  }catch(e){msg.textContent="Não consegui abrir a câmera ("+e.message+"). Verifique a permissão e o HTTPS, ou digite o código abaixo.";}
+}
+$("#btnQR").onclick=()=>{
+ $("#ovQR").classList.add("aberto"); ligarFechar(); $("#codigoManual").value="";
+ definirModoLeitor(modoLeitor); abrirCameraLeitor();
 };
+// ---------- Leitura do texto impresso (TAG, patrimônio ou série) ----------
+// O motor de OCR só é baixado quando a pessoa toca em Ler texto pela
+// primeira vez; depois fica guardado no aparelho. Quem só usa QR Code
+// não carrega esse peso e o aplicativo continua leve na abertura.
+const OCR_BASE="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist";
+function carregarScriptOCR(){
+ if(window.Tesseract)return Promise.resolve(window.Tesseract);
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  const limite=setTimeout(()=>reject(new Error("tempo esgotado ao baixar o leitor de texto")),45000);
+  script.src=OCR_BASE+"/tesseract.min.js";script.async=true;
+  script.onload=()=>{clearTimeout(limite);window.Tesseract?resolve(window.Tesseract):reject(new Error("leitor de texto não carregou"));};
+  script.onerror=()=>{clearTimeout(limite);reject(new Error("sem internet para baixar o leitor de texto"));};
+  document.head.appendChild(script);
+ });
+}
+async function obterWorkerOCR(){
+ if(workerOCR)return workerOCR;
+ if(promessaWorkerOCR)return promessaWorkerOCR;
+ promessaWorkerOCR=(async()=>{
+  const Tesseract=await carregarScriptOCR();
+  const worker=await Tesseract.createWorker("eng",1,{
+   workerPath:OCR_BASE+"/worker.min.js",
+   corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0",
+   langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int",
+   logger:m=>{
+    if(m&&m.status==="recognizing text"&&typeof m.progress==="number")
+     $("#msgQR").textContent="Lendo o texto… "+Math.round(m.progress*100)+"%";
+   }
+  });
+  await worker.setParameters({
+   tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:",
+   tessedit_pageseg_mode:"7", // uma linha de texto
+   preserve_interword_spaces:"1"
+  });
+  workerOCR=worker;return worker;
+ })();
+ try{return await promessaWorkerOCR;}
+ catch(e){promessaWorkerOCR=null;throw e;}
+}
+function capturarLinhaEtiqueta(inverter){
+ const video=$("#videoQR"), quadro=$("#quadroLeitor");
+ if(!video.videoWidth||!video.videoHeight)throw new Error("câmera ainda não está pronta");
+ const vr=video.getBoundingClientRect(), qr=quadro.getBoundingClientRect();
+ // O vídeo usa object-fit:cover; converter a moldura da tela para a
+ // imagem real da câmera, descontando o corte lateral/superior.
+ const escala=Math.max(vr.width/video.videoWidth,vr.height/video.videoHeight);
+ const larguraRenderizada=video.videoWidth*escala, alturaRenderizada=video.videoHeight*escala;
+ const deslocX=(vr.width-larguraRenderizada)/2, deslocY=(vr.height-alturaRenderizada)/2;
+ let sx=(qr.left-vr.left-deslocX)/escala, sy=(qr.top-vr.top-deslocY)/escala;
+ let sw=qr.width/escala, sh=qr.height/escala;
+ sx=Math.max(0,Math.min(video.videoWidth-1,sx));sy=Math.max(0,Math.min(video.videoHeight-1,sy));
+ sw=Math.max(1,Math.min(video.videoWidth-sx,sw));sh=Math.max(1,Math.min(video.videoHeight-sy,sh));
+ const destinoW=Math.max(1000,Math.min(1800,Math.round(sw*2)));
+ const destinoH=Math.max(90,Math.round(destinoW*sh/sw));
+ const borda=28, canvas=document.createElement("canvas");
+ canvas.width=destinoW+borda*2;canvas.height=destinoH+borda*2;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ ctx.drawImage(video,sx,sy,sw,sh,borda,borda,destinoW,destinoH);
+ // Cinza + contraste ajuda etiqueta gasta, reflexo leve e fundo colorido.
+ const img=ctx.getImageData(0,0,canvas.width,canvas.height), d=img.data;
+ let min=255,max=0;
+ for(let i=0;i<d.length;i+=4){
+  const cinza=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);
+  d[i]=d[i+1]=d[i+2]=cinza;if(cinza<min)min=cinza;if(cinza>max)max=cinza;
+ }
+ const faixa=Math.max(1,max-min);
+ for(let i=0;i<d.length;i+=4){
+  let v=Math.round((d[i]-min)*255/faixa);
+  if(inverter)v=255-v;
+  d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));
+ }
+ ctx.putImageData(img,0,0);
+ return canvas;
+}
+function variantesTextoOCR(texto){
+ const linhas=String(texto||"").toUpperCase().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const variantes=new Set();
+ const adicionar=v=>{const limpo=String(v||"").trim().replace(/\s+/g," ");if(norm(limpo).length>=3)variantes.add(limpo);};
+ for(const linha of linhas){
+  adicionar(linha);
+  const tokens=linha.split(/[^A-Z0-9]+/).filter(Boolean);
+  tokens.forEach(adicionar);
+  for(let i=0;i<tokens.length;i++){
+   let junto="";
+   for(let j=i;j<Math.min(tokens.length,i+5);j++){junto+=tokens[j];adicionar(junto);}
+  }
+  // "PATRIMONIO 12345", "SERIE ABC123", "SN ABC123": o identificador
+  // costuma vir logo depois do rótulo.
+  const semRotulo=linha.replace(/^(TAG|PATRIMONIO|PATRIMÔNIO|PAT|SERIE|SÉRIE|SN|S\/N|NUMERO|NÚMERO|NO|N)\b[:.\s-]*/,"");
+  adicionar(semRotulo);
+ }
+ return [...variantes];
+}
+const chaveConfusaoOCR=v=>norm(v).replace(/o/g,"0").replace(/[il]/g,"1").replace(/s/g,"5").replace(/b/g,"8").replace(/z/g,"2");
+function distanciaOCR(a,b){
+ if(Math.abs(a.length-b.length)>2)return 99;
+ const dp=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  let anterior=dp[0];dp[0]=i;
+  for(let j=1;j<=b.length;j++){
+   const custo=a[i-1]===b[j-1]?0:1, velho=dp[j];
+   dp[j]=Math.min(dp[j]+1,dp[j-1]+1,anterior+custo);anterior=velho;
+  }
+ }
+ return dp[b.length];
+}
+function analisarTextoOCR(texto){
+ const variantes=variantesTextoOCR(texto);
+ const normas=variantes.map(v=>({texto:v,norma:norm(v),confusao:chaveConfusaoOCR(v)}));
+ const campos=[["tag","TAG"],["patrimonio","Patrimônio"],["serie","Nº de série"]];
+ const exatos=new Map(), proximos=new Map();
+ for(const e of S.equipamentos){
+  campos.forEach(([campo,rotulo],prioridade)=>{
+   const valor=String(e[campo]||"").trim(), alvo=norm(valor);
+   if(alvo.length<3)return;
+   const exata=normas.find(v=>v.norma===alvo||
+    (alvo.length>=6&&v.norma.includes(alvo)&&v.norma.length<=alvo.length+4));
+   if(exata){
+    const atual=exatos.get(e.id);
+    if(!atual||prioridade<atual.prioridade)
+     exatos.set(e.id,{equipamento:e,campo,rotulo,valor,lido:exata.texto,prioridade});
+    return;
+   }
+   if(alvo.length<4)return;
+   let melhor=null;
+   for(const v of normas){
+    if(v.norma.length<4)continue;
+    const confusao=v.confusao===chaveConfusaoOCR(valor);
+    const distancia=confusao?0:distanciaOCR(v.norma,alvo);
+    const limite=alvo.length<=8?1:2;
+    if(distancia<=limite&&(!melhor||distancia<melhor.distancia))
+     melhor={equipamento:e,campo,rotulo,valor,lido:v.texto,prioridade,distancia,confusao};
+   }
+   if(melhor){
+    const atual=proximos.get(e.id);
+    if(!atual||melhor.distancia<atual.distancia||
+       (melhor.distancia===atual.distancia&&prioridade<atual.prioridade))
+     proximos.set(e.id,melhor);
+   }
+  });
+ }
+ return {exatos:[...exatos.values()].sort((a,b)=>a.prioridade-b.prioridade),
+  proximos:[...proximos.values()].filter(x=>!exatos.has(x.equipamento.id))
+   .sort((a,b)=>a.distancia-b.distancia||a.prioridade-b.prioridade).slice(0,6)};
+}
+function mostrarCandidatosOCR(texto,candidatos,exato){
+ const box=$("#resultadoOCR");
+ $("#msgQR").textContent=exato
+  ?"Li “"+texto+"”. Esse identificador aparece em mais de um cadastro — toque no equipamento certo."
+  :"Li “"+texto+"”. Pode ser um destes — toque no equipamento certo.";
+ box.innerHTML=candidatos.map((c,i)=>{
+  const e=c.equipamento;
+  return `<button type="button" class="candidato" data-ocr-candidato="${i}"><b>${esc(nomeCompleto(e)||e.nome||"Equipamento")}</b><span>TAG <b>${esc(e.tag||"—")}</b> · setor de cadastro: ${esc(setorOrigemDe(e))}${e.patrimonio?" · Patrimônio "+esc(e.patrimonio):""}${e.serie?" · Série "+esc(e.serie):""}<br>Identificado por ${esc(c.rotulo)}: ${esc(c.valor)}</span></button>`;
+ }).join("");
+ $$("#resultadoOCR [data-ocr-candidato]").forEach(b=>b.onclick=()=>{
+  const c=candidatos[Number(b.dataset.ocrCandidato)];
+  resolverCodigo(c.valor,"texto",c.equipamento);
+ });
+}
+async function lerTextoEtiqueta(){
+ const btn=$("#btnLerTexto"), msg=$("#msgQR"), leitura=++leituraOCRAtual;
+ if(!stream){msg.textContent="Câmera indisponível. Digite TAG, patrimônio ou série abaixo.";return;}
+ btn.disabled=true;$("#resultadoOCR").innerHTML="";
+ msg.textContent=workerOCR?"Lendo o texto…":"Preparando o leitor de texto… na primeira vez, ele é baixado e guardado no aparelho.";
+ try{
+  const worker=await obterWorkerOCR();
+  if(leitura!==leituraOCRAtual||!$("#ovQR").classList.contains("aberto"))return;
+  let texto="", analise=null;
+  for(const inverter of [false,true]){
+   const imagem=capturarLinhaEtiqueta(inverter);
+   const resultado=await worker.recognize(imagem);
+   if(leitura!==leituraOCRAtual||!$("#ovQR").classList.contains("aberto"))return;
+   texto=String(resultado&&resultado.data&&resultado.data.text||"").trim().replace(/\s+/g," ");
+   analise=analisarTextoOCR(texto);
+   if(analise.exatos.length||analise.proximos.length)break;
+  }
+  if(!texto){
+   msg.textContent="Não consegui ler texto nessa imagem. Aproxime, evite reflexo, enquadre só a linha e tente de novo — ou leia o QR Code.";
+   return;
+  }
+  if(analise.exatos.length===1){
+   const c=analise.exatos[0];
+   msg.textContent="Li "+c.rotulo+" "+c.valor+". Abrindo a ficha…";
+   resolverCodigo(c.valor,"texto",c.equipamento);return;
+  }
+  if(analise.exatos.length>1){mostrarCandidatosOCR(texto,analise.exatos,true);return;}
+  if(analise.proximos.length){mostrarCandidatosOCR(texto,analise.proximos,false);return;}
+  $("#codigoManual").value=texto;
+  msg.textContent="Li “"+texto+"”, mas não encontrei essa TAG, patrimônio ou série no cadastro. Confira/corrija abaixo, enquadre outra linha ou leia o QR Code — se a TAG impressa estiver desatualizada, o QR resolve para a TAG atual.";
+ }catch(e){
+  if(leitura===leituraOCRAtual)
+   msg.textContent="Não consegui usar o leitor de texto ("+e.message+"). Na primeira vez ele precisa de internet; depois fica guardado no aparelho. Você ainda pode ler o QR Code ou digitar abaixo.";
+ }finally{
+  if(leitura===leituraOCRAtual)btn.disabled=false;
+ }
+}
+$("#btnLerTexto").onclick=lerTextoEtiqueta;
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream){pararCamera();
- const msg=$("#msgQR"); if(msg)msg.textContent="Câmera pausada. Feche e abra o leitor para ler de novo, ou digite o código abaixo.";}});
+ const msg=$("#msgQR"); if(msg)msg.textContent="Câmera pausada. Feche e abra o leitor para ler de novo, ou digite abaixo.";}});
 window.addEventListener("pagehide",()=>pararCamera());
 // ---------- Instalação / PWA ----------
 let promptInstalar=null;

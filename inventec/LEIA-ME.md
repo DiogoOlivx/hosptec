@@ -1,7 +1,7 @@
 # HospTec - InvenTec — Inventário Tecnológico (PWA)
 
 Aplicativo instalável (PWA) **HospTec - InvenTec** para inventário tecnológico de equipamentos
-médico-hospitalares em campo, pelo celular, com leitura de QR Code,
+médico-hospitalares em campo, pelo celular, com leitura de QR Code e do texto impresso da etiqueta (TAG, patrimônio ou série),
 registro de pendências por exceção, achados de outros setores e relatórios
 em Excel (CSV) e PDF. Funciona **offline** depois da primeira abertura.
 
@@ -178,10 +178,23 @@ seletor de aplicativos) e abra de novo com internet.
 
 **O fluxo de conferência é um só:** escolha o setor — a lista dele
 aparece completa, sem filtro, inclusive equipamentos com TAG de outro
-padrão — e aponte a câmera para o QR Code **ou** digite TAG, nº de
+padrão — e aponte a câmera para o QR Code, leia o texto impresso da
+etiqueta (TAG, nº de patrimônio ou nº de série) **ou** digite TAG, nº de
 série ou patrimônio (a busca vale para todo o cadastro; o padrão de
-TAG do setor aparece só como dica no campo vazio, sem esconder nada). Pelo QR, **Encontrado** já vem
-selecionado; digitando, nada vem selecionado e você confirma. A ficha
+TAG do setor aparece só como dica no campo vazio, sem esconder nada). Pela câmera, **Encontrado** já vem
+selecionado; digitando, nada vem selecionado e você confirma.
+
+**Leitura do texto da etiqueta:** em **📷 Ler etiqueta → Texto da
+etiqueta**, enquadre uma linha — TAG, patrimônio ou série — dentro da
+moldura larga e toque em **Ler texto da etiqueta**. O aplicativo cruza
+o texto lido com o cadastro: achando um único equipamento, abre a ficha;
+se a leitura ficar parecida com mais de um cadastro, mostra os candidatos
+para toque, sem marcar nada no escuro; se não encontrar, mostra o que leu
+para correção. O leitor de texto é baixado só no primeiro uso (precisa de
+internet nessa primeira vez) e depois fica guardado no aparelho — quem só
+usa QR Code não carrega esse peso. O QR Code continua sendo o caminho
+principal quando a TAG impressa pode estar desatualizada, porque ele
+resolve para a TAG atual pelo PDF de etiquetas. A ficha
 é a mesma sendo o equipamento do setor ou de outro: dados preenchidos
 automaticamente, Encontrado/Não encontrado, pendências por exceção,
 funcionamento, local exato e observação. Ao salvar digitando, o
@@ -226,7 +239,7 @@ anotações das que continuam são preservadas.
    Toque em **Dados de demonstração** para conhecer o app com 24
    equipamentos fictícios em 4 setores.
 2. **Conferência**: filtre por setor, busque ou toque em
-   **📷 Ler QR Code**. Na ficha, marque **Encontrado / Não encontrado**,
+   **📷 Ler etiqueta**. Na ficha, marque **Encontrado / Não encontrado**,
    o funcionamento, o local exato e — só o que faltar —
    **Sem tag, Sem preventiva, Sem calibração, Sem TSE**
    (desmarcado = em dia).
@@ -248,7 +261,7 @@ anotações das que continuam são preservadas.
    ser registrados manualmente em **Achados**, inclusive sem vínculo:
    a lista é agrupada por setor onde foi encontrado (dá para alternar
    para setor de origem), com subtotal por setor. Na ficha do achado,
-   **Salvar e ler próximo** salva e abre o leitor de QR Code, e
+   **Salvar e ler próximo** salva e abre o leitor de etiqueta, e
    **Salvar e voltar à lista** salva e volta; fechar a ficha pelo
    **✕** também salva a edição pendente. No campo **Setor onde foi
    encontrado**, toque para escolher qualquer setor da base (com
