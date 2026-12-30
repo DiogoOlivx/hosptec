@@ -1605,6 +1605,7 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
   <button class="sec statusBtn" id="fPend">↩ Pendente</button>
  </div>
  <div class="erroMsg oculto" id="fEscolhaErro">Escolha Encontrado, Não encontrado ou Pendente para salvar.</div>
+ <div id="fDetalhesEncontrado">
  <label>Funcionamento *</label>
  <select id="fFunc"><option value="">Selecione…</option>
  ${["Funcionando","Funcionando com restrição","Parado / com defeito","Em manutenção"].map(o=>`<option ${funcInicial===o?"selected":""}>${o}</option>`).join("")}</select>
@@ -1613,6 +1614,7 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
  ${sugestaoUltimoLocal($("#fSetor").value||setorOrigemDe(e),localInicial,"fLocal")}
  <label>Pendências (marque só o que falta — desmarcado = em dia)</label>
  <div class="checks">${PEND.map(([k,r])=>`<label><input type="checkbox" data-pend="${k}" ${pendInicial(k)?"checked":""}> ${r}</label>`).join("")}</div>
+ </div>
  <label>Observações</label><textarea id="fObs" rows="3">${esc(obsInicial)}</textarea>
  <div class="linha" style="margin-top:12px"><button id="fSalvar">Salvar e voltar à lista</button>
  <button class="sec" id="fProximo">Salvar e próximo pendente →</button></div>`;
@@ -1622,7 +1624,11 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
   :(e.status&&e.status!=="pendente"?e.status:"");
  const pintarEscolha=()=>{$("#fEnc").classList.toggle("sel",escolha==="encontrado");
   $("#fNao").classList.toggle("sel",escolha==="nao");
-  $("#fPend").classList.toggle("sel",escolha==="pendente");};
+  $("#fPend").classList.toggle("sel",escolha==="pendente");
+  // Não encontrado: sem funcionamento, manutenções ou local — só observação.
+  $("#fDetalhesEncontrado").classList.toggle("oculto",escolha==="nao");
+  $("#fObs").placeholder=escolha==="nao"
+   ?"Ex.: procurado no setor, ninguém soube informar…":"";};
  pintarEscolha();
  const escolher=v=>{escolha=v;pintarEscolha();$("#fEscolhaErro").classList.add("oculto");};
  $("#fEnc").onclick=()=>escolher("encontrado");
@@ -1630,17 +1636,19 @@ function abrirFicha(id,escolhaInicial,opcoes){ opcoes=opcoes||{};
  $("#fPend").onclick=()=>escolher("pendente");
  ligarSugestaoLocal("#folhaFicha");
  $("#fFunc").addEventListener("change",()=>{$("#fFunc").classList.remove("erro");$("#fFuncErro").classList.add("oculto");});
- const gravar=(destino,autorizado)=>{ // funcionamento obrigatório ao registrar encontrado/não encontrado
+ const gravar=(destino,autorizado)=>{ // funcionamento obrigatório só ao registrar encontrado
   if(!escolha){$("#fEscolhaErro").classList.remove("oculto");
    $("#fEnc").scrollIntoView({block:"center"});return false;}
-  if(escolha!=="pendente"&&!$("#fFunc").value){
+  if(escolha==="encontrado"&&!$("#fFunc").value){
    $("#fFunc").classList.add("erro");$("#fFuncErro").classList.remove("oculto");
    $("#fFunc").focus();$("#fFunc").scrollIntoView({block:"center"});return false;}
   if(!autorizado&&!exigirNomeUnidade(()=>gravar(destino,true),
    "salvar a conferência",{demonstracao:true}))return false;
   const antes=JSON.stringify([e.status,e.funcionamento,e.local,e.obs,PEND.map(([k])=>!!e[k])]);
-  e.status=escolha;e.funcionamento=$("#fFunc").value;e.local=$("#fLocal").value.trim();e.obs=$("#fObs").value.trim();
-  $$("#folhaFicha [data-pend]").forEach(c=>e[c.dataset.pend]=c.checked);
+  e.status=escolha;e.obs=$("#fObs").value.trim();
+  if(escolha==="nao"){e.funcionamento="";e.local="";PEND.forEach(([k])=>e[k]=false);}
+  else{e.funcionamento=$("#fFunc").value;e.local=$("#fLocal").value.trim();
+   $$("#folhaFicha [data-pend]").forEach(c=>e[c.dataset.pend]=c.checked);}
   // Retorno confirmado ao setor de cadastro encerra o registro de fora do setor.
   if(opcoes.removerAchadoId)S.achados=S.achados.filter(a=>a.id!==opcoes.removerAchadoId);
   if(escolha==="encontrado"&&(opcoes.removerAchadoId||
@@ -1707,6 +1715,7 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
   <button type="button" id="aPermTemp"><span class="perm-titulo">Temporário</span><span class="perm-explicacao">emprestado ou de passagem</span></button>
   <button type="button" id="aPermDef"><span class="perm-titulo">Definitivo</span><span class="perm-explicacao">vai ficar — lista de transferência</span></button>
  </div>
+ <div id="aDetalhesEncontrado">
  <label>Funcionamento *</label>
  <select id="aFunc"><option value="">Selecione…</option>
  ${["Funcionando","Funcionando com restrição","Parado / com defeito","Em manutenção"].map(o=>`<option ${funcInicial===o?"selected":""}>${o}</option>`).join("")}</select>
@@ -1715,6 +1724,7 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
  ${sugestaoUltimoLocal(a.setorAchado||$("#fSetor").value,localInicial,"aLocal")}
  <label>Pendências (marque só o que falta — desmarcado = em dia)</label>
  <div class="checks">${PEND.map(([k,r])=>`<label><input type="checkbox" data-apend="${k}" ${a[k]?"checked":""}> ${r}</label>`).join("")}</div>
+ </div>
  <label>Observações</label><textarea id="aObs" rows="2">${esc(a.obs||"")}</textarea>
  <div id="aIdentificacao" style="margin-top:12px"></div>
  <label>Buscar no cadastro geral (TAG, série ou patrimônio)</label>
@@ -1726,7 +1736,10 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
  let vinculoId=a.vinculoId||null;
  const pintarEscolha=()=>{$("#aEnc").classList.toggle("sel",escolha==="encontrado");
   $("#aNao").classList.toggle("sel",escolha==="nao");
-  $("#aPend").classList.toggle("sel",escolha==="pendente");};
+  $("#aPend").classList.toggle("sel",escolha==="pendente");
+  $("#aDetalhesEncontrado").classList.toggle("oculto",escolha==="nao");
+  $("#aObs").placeholder=escolha==="nao"
+   ?"Ex.: procurado no setor, ninguém soube informar…":"";};
  const escolher=v=>{escolha=v;pintarEscolha();$("#aEscolhaErro").classList.add("oculto");};
  $("#aEnc").onclick=()=>escolher("encontrado");
  $("#aNao").onclick=()=>escolher("nao");
@@ -1813,7 +1826,7 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
    if(aoFecharPeloX)return true;
    $("#aSetorBtn").classList.add("erro");$("#aSetorErro").classList.remove("oculto");
    $("#aSetorBtn").focus();$("#aSetorBtn").scrollIntoView({block:"center"});return false;}
-  if(escolha!=="pendente"&&!dados.funcionamento){
+  if(escolha==="encontrado"&&!dados.funcionamento){
    if(aoFecharPeloX)return true;
    $("#aFunc").classList.add("erro");$("#aFuncErro").classList.remove("oculto");
    $("#aFunc").focus();$("#aFunc").scrollIntoView({block:"center"});return false;}
@@ -1824,8 +1837,10 @@ function abrirAchado(id,prefill,textoBusca,opcoes){ opcoes=opcoes||{};
   // origem e encerra qualquer registro de fora do setor deste equipamento.
   if(escolha!=="encontrado"){
    const v=dados.vinculoId&&S.equipamentos.find(e=>e.id===dados.vinculoId);
-   if(v){v.status=escolha;v.funcionamento=dados.funcionamento;v.local=dados.local;
-    v.obs=dados.obs;PEND.forEach(([k])=>v[k]=!!dados[k]);
+   if(v){v.status=escolha;v.obs=dados.obs;
+    if(escolha==="nao"){v.funcionamento="";v.local="";PEND.forEach(([k])=>v[k]=false);}
+    else{v.funcionamento=dados.funcionamento;v.local=dados.local;
+     PEND.forEach(([k])=>v[k]=!!dados[k]);}
     if(escolha==="nao")v.conferidoEm=agora;}
    S.achados=S.achados.filter(x=>x.id!==achadoEditando
     &&!(dados.vinculoId&&x.vinculoId===dados.vinculoId));

@@ -182,7 +182,9 @@ padrão — e aponte a câmera para o QR Code, leia o texto impresso da
 etiqueta (TAG, nº de patrimônio ou nº de série) **ou** digite TAG, nº de
 série ou patrimônio (a busca vale para todo o cadastro; o padrão de
 TAG do setor aparece só como dica no campo vazio, sem esconder nada). Pela câmera, **Encontrado** já vem
-selecionado; digitando, nada vem selecionado e você confirma.
+selecionado; digitando, nada vem selecionado e você confirma. Ao marcar
+**Não encontrado**, a ficha pede só a observação — sem funcionamento,
+manutenções ou local, porque o equipamento não estava lá para conferir.
 
 **Leitura do texto da etiqueta:** em **📷 Ler etiqueta → Texto da
 etiqueta**, enquadre uma linha — TAG, patrimônio ou série — dentro da
